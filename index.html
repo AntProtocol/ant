@@ -3,12 +3,12 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>ANT Agent</title>
+<title>ANT Protocol</title>
 
 <!-- 站点描述与关键词（给搜索引擎和社交平台看） -->
-<meta name="description" content="ANT Agent 是面向 AI 智能体协作网络发行的 BSC 铸造曲线代币" />
-<meta name="keywords" content="ANT Agent, ANT 代币, AI 智能体, 社区共建, 铸造曲线, BSC" />
-<meta name="author" content="ANT Agent" />
+<meta name="description" content="Ant Protocol 以 Binance Agent ID 验证共建 Web3 社区，通过曲线铸造公平发射，并逐步拓展社交、助农电商与会员权益。" />
+<meta name="keywords" content="Ant Protocol, ANT, Web3 身份, Binance Agent ID, 社区共建, 铸造曲线, BSC" />
+<meta name="author" content="ANT Protocol" />
 <meta name="theme-color" content="#08070c" />
 
 <!-- 浏览器标签页图标：内联 SVG 版本的 ANT Logo（无需额外图片文件） -->
@@ -1031,19 +1031,6 @@
   }
   .reward-meta span{ color: var(--muted); }
   .reward-meta strong{ font-variant-numeric: tabular-nums; }
-  .reward-countdown{
-    font-style: normal;
-    font-variant-numeric: tabular-nums;
-    font-size: 12px;
-    font-weight: 600;
-    letter-spacing: 0.6px;
-    color: var(--purple-light);
-    background: rgba(139, 92, 246, 0.14);
-    border: 1px solid rgba(139, 92, 246, 0.38);
-    border-radius: 999px;
-    padding: 2px 10px;
-    line-height: 1.6;
-  }
 
   /* ---------- ④ 宣传 ---------- */
   .split-grid{
@@ -1615,9 +1602,24 @@
      7. 响应式（窄屏改为单列）
      ============================================================ */
   @media (max-width: 880px){
-    .overview{ grid-template-columns: 1fr; gap: 20px; }
-    /* 窄屏图片由脚本移到副标题与项目说明之间，并保留下方间距 */
-    .overview-visual{ margin-bottom: 20px; }
+    .overview{
+      display: flex;
+      flex-direction: column;
+      align-items: stretch;
+      gap: 0;
+    }
+    /* 手机端：顶行两端对齐，图片紧跟副标题，标签靠左 */
+    .overview > div:first-child{ display: contents; }
+    .overview .ov-top{ order: 1; width: 100%; }
+    .overview h1{ order: 2; }
+    .overview .subtitle{ order: 3; }
+    .overview-visual{
+      order: 4;
+      width: 100%;
+      margin: 16px 0 20px;
+    }
+    .overview .desc{ order: 5; margin: 0 0 16px; }
+    .overview .tags{ order: 6; width: 100%; justify-content: flex-start; }
     .mint-grid{ grid-template-columns: 1fr; }
     .mint-left{ padding-right: 0; }
     .mint-right{
@@ -1713,7 +1715,7 @@
     <div class="topbar-inner">
       <div class="brand">
         <!-- Logo（方案 A）：紫→蓝渐变方块 + 白色 A 字形 + ANT 节点 -->
-        <svg class="logo" viewBox="0 0 80 80" width="76" height="76" aria-label="ANT Agent Logo">
+        <svg class="logo" viewBox="0 0 80 80" width="76" height="76" aria-label="Ant Protocol Logo">
           <defs>
             <linearGradient id="ga" x1="0" y1="0" x2="1" y2="1">
               <stop offset="0" stop-color="#8b5cf6"/>
@@ -1727,7 +1729,7 @@
           <circle cx="40" cy="45" r="4" fill="#fff"/>
         </svg>
         <div class="brand-text">
-          <strong><span class="brand-word">ANT</span> <span class="brand-word">AGENT</span></strong>
+          <strong><span class="brand-word">ANT</span> <span class="brand-word">PROTOCOL</span></strong>
         </div>
       </div>
 
@@ -1763,7 +1765,7 @@
         <!-- 窄屏：链徽章在左，语言切换在右；电脑端语言按钮由脚本移入顶部导航末尾 -->
         <div class="ov-top">
           <a class="badge badge-link" id="status-badge"
-             href="https://bscscan.com/address/0x46eCBEB94A6Af62eD82464b15fe60a7a0451e0A1"
+             href="https://bscscan.com/address/0x4783D847207E578841Eae0E896fd490e577a5BBe"
              target="_blank" rel="noopener" title="在 BscScan 查看">BNB Chain</a>
           <div id="lang-original-slot">
           <div class="lang-picker" id="lang-picker">
@@ -1781,11 +1783,10 @@
           </div>
           </div>
         </div>
-        <h1>ANT Agent</h1>
-        <p class="subtitle">AI 智能体共建社区 · Binance ID 验证</p>
-        <p class="desc" id="overview-desc"><span class="overview-lead">ANT 是面向 AI 智能体协作网络发行的社区代币，曲线铸造公平发射，自由进出抢先铸造</span>
-          <span class="overview-tail">Binance ID 验证确保每个参与者都是经过审核，防止机器人和垃圾交易。 5000 份抢完即发射，上线3%交易税持续回馈持币者与分享者。</span>
-        </p>
+        <h1>ANT Protocol</h1>
+        <p class="subtitle">Binance Agent ID 共建 Web3 社区共识</p>
+        <p class="desc" id="overview-desc">ANT 以 Agent ID 授权铸造的方式沿上升曲线公平发射，达到 100 BNB 自动上线交易。它是原生通证、共识基础，承载着社区未来。上线后 3% 交易税分配给所有共识者，随着社区不断壮大，生态系统逐步完善，ANT 的治理权不可或缺，将获得更多赋能。</p>
+        
         <div class="tags">
           <span>AI 引领</span>
           <span>曲线铸造</span>
@@ -1814,7 +1815,7 @@
         <span class="ov-side ov-side--l"></span>
         <span class="ov-side ov-side--r"></span>
         <span class="ov-marquee"><span>AI 智能体 · 铸造曲线 · Binance ID 验证 · 上线即流动性 · 链上8代奖励 · 持币奖励 ·AI 智能体 · 铸造曲线 · Binance ID 验证 · 上线即流动性 · 链上8代奖励 · 持币奖励</span></span>
-        <img src="images/ANT%20Agent.png" alt="ANT Agent 主视觉" />
+        <img src="./ANT-1.png" alt="Ant Protocol 主视觉" />
       </div>
     </section>
 
@@ -1987,20 +1988,14 @@
           <div class="amount"><span id="my-reward">—</span><small>ANT</small></div>
         </div>
 
-        <div class="reward-meta">
-          <span>待分配</span>
-          <em class="reward-countdown" id="reward-countdown">00:00:00</em>
-          <strong id="reward-pending">—</strong>
-        </div>
-
         <div style="margin-top:16px;">
           <button id="btn-claim" class="btn btn-primary btn-block">领取奖励</button>
         </div>
         <!-- 规则说明：大屏时填充卡片下方空白 -->
         <div class="rules">
           <div class="rule"><span class="rule-num">1</span><span>买卖交易税 <strong>3%</strong>，仅限资金池。</span></div>
-          <div class="rule"><span class="rule-num">2</span><span>奖励执行：满 <strong>100</strong> 万 ANT 或 <strong>24</strong> 小时分配一次。</span></div>
-          <div class="rule"><span class="rule-num">3</span><span>最低持币：<strong>100</strong> 万 ANT，无须质押，未领取奖励持续累计，随时可领。</span></div>
+          <div class="rule"><span class="rule-num">2</span><span>奖励执行：资金池每笔交易实时分配。</span></div>
+          <div class="rule"><span class="rule-num">3</span><span>最低持币：<strong>100 万 ANT</strong>，无须质押，未领取奖励持续累计，随时可领。</span></div>
           <div class="rule"><span class="rule-num">4</span><span>邀请方式：上线交易之前，通过邀请铸造锁定关系；上线后向被邀请人发送 <strong>0.01 ANT</strong> 建立邀请关系。</span></div>
           <div class="rule"><span class="rule-num">5</span><span>邀请奖励：被邀请人与资金池发生交易则邀请人即可获得奖励。</span></div>
         </div>
@@ -2137,7 +2132,7 @@
       <!-- 左侧 Logo，右侧合约地址与各链接 -->
       <div class="footer-top">
         <div class="footer-brand">
-          <svg class="logo" viewBox="0 0 80 80" width="76" height="76" aria-label="ANT Agent Logo">
+          <svg class="logo" viewBox="0 0 80 80" width="76" height="76" aria-label="Ant Protocol Logo">
             <defs>
               <linearGradient id="gf" x1="0" y1="0" x2="1" y2="1">
                 <stop offset="0" stop-color="#8b5cf6"/>
@@ -2151,7 +2146,7 @@
             <circle cx="40" cy="45" r="4" fill="#fff"/>
           </svg>
           <div class="brand-text">
-            <strong>ANT Agent</strong>
+            <strong>ANT Protocol</strong>
             <span>AI 智能体共建社区</span>
           </div>
         </div>
@@ -2161,9 +2156,9 @@
           <div class="footer-row">
             <span>合约地址</span>
             <span class="code-chip footer-chip">
-              <code id="contract-addr">0x46eC…51e0A1</code>
+              <code id="contract-addr">0x4783…5BBe</code>
               <button class="btn btn-ghost btn-xs"
-                      data-copy="0x46eCBEB94A6Af62eD82464b15fe60a7a0451e0A1"
+                      data-copy="0x4783D847207E578841Eae0E896fd490e577a5BBe"
                       aria-label="复制"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg></button>
             </span>
           </div>
@@ -2330,7 +2325,7 @@
           'https://bsc-dataseed.binance.org',
           'https://bsc-mainnet-rpc.autonode.io/',
         ],
-        contractAddress: '0xF4071001cD8F9B49f2d75cA1b00498a0938B9B8b', // 主网 AntToken
+        contractAddress: '0x4783D847207E578841Eae0E896fd490e577a5BBe', // 主网 AntToken
         passAddress: '0x4BE6af5bD00F0877064442042eE6474673415908', // 主网 AntAgentPass
         agentIdAddress: '0x60b9262456de011f7d15a54cdd8c48baaa8b022f', // 官方 SPACE ID Agent ID（ERC-721，不可转让）
         explorerUrl: 'https://bscscan.com'
@@ -2363,8 +2358,6 @@
       'function inviteCount(address) view returns (uint256)',
       'function referrerOf(address) view returns (address)',
       'function earned(address) view returns (uint256)',
-      'function getHolderRewardPool() view returns (uint256)',
-      'function holderRewardRoundStartedAt() view returns (uint256)',
       'function previewMint(uint256) view returns (uint256)',
       'function hasAgentId(address) view returns (bool)',
       'function mint(uint256) payable',
@@ -2471,9 +2464,7 @@
       var tasks = {
         netBNB: antRead.netBNB(),
         shares: antRead.currentShares(),
-        launched: antRead.launched(),
-        rewardPool: antRead.getHolderRewardPool(),
-        rewardRoundStartedAt: antRead.holderRewardRoundStartedAt()
+        launched: antRead.launched()
       };
       if (isAddr(addr)) {
         tasks.bnb = rpcProvider.getBalance(addr);
@@ -2502,8 +2493,6 @@
         }
         if (v.netBNB != null) state.netBNB = eth(v.netBNB);
         if (v.shares != null) state.shares = num(v.shares);
-        if (v.rewardPool != null) state.rewardPool = eth(v.rewardPool);
-        if (v.rewardRoundStartedAt != null) state.rewardRoundStartedAt = Number(v.rewardRoundStartedAt);
         if (v.launched != null) { state.launched = v.launched === true; LAUNCHED = state.launched; $('card-mint').hidden = state.launched; }
         if (isAddr(addr)) {
           if (v.bnb != null) {
@@ -2655,8 +2644,6 @@
       baseLimit: 5,        // 基础单地址铸造上限（份）
       myMinted: 0,         // 当前地址已铸造份数
       myAnt: 0,            // 当前地址钱包里的 ANT 余额（连接后由链上覆盖）
-      rewardPool: 0,       // 奖励池累计（ANT，交易税以 ANT 收取）
-      rewardRoundStartedAt: 0, // 本轮待分配池首次出现余额的时间戳（秒），0 表示等待税费累积
       myReward: 0,         // 我的待领取（ANT）
       wallet: null,        // 当前连接的钱包地址
       inviter: null,       // 已绑定的邀请人邀请码（绑定后不可改）
@@ -2684,24 +2671,24 @@
     // 页面标题与描述（社交分享也读这里）
     var META_I18N = {
       'zh-CN': {
-        title: 'ANT Agent',
-        desc: 'ANT Agent 是面向 AI 智能体的社区共建代币，BSC 链上铸造曲线公平发射，上线即流动性。'
+        title: 'Ant Protocol',
+        desc: 'Ant Protocol 以 Binance Agent ID 验证共建 Web3 社区，通过曲线铸造公平发射，并逐步拓展社交、助农电商与会员权益。'
       },
       'zh-TW': {
-        title: 'ANT Agent',
-        desc: 'ANT Agent 是面向 AI 智能體的社群共建代幣，BSC 鏈上鑄造曲線公平發射，上線即流動性。'
+        title: 'Ant Protocol',
+        desc: 'Ant Protocol 以 Binance Agent ID 驗證共建 Web3 社群，透過曲線鑄造公平發射，並逐步拓展社交、助農電商與會員權益。'
       },
       en: {
-        title: 'ANT Agent',
-        desc: 'ANT Agent is a community token for AI agents. Fair launch on a BSC bonding curve, with liquidity at launch.'
+        title: 'Ant Protocol',
+        desc: 'Ant Protocol builds a Web3 community with Binance Agent ID verification, a fair bonding-curve launch, and a roadmap for social features, farm-support commerce, and membership benefits.'
       },
       ja: {
-        title: 'ANT Agent',
-        desc: 'ANT Agent は AI エージェントのためのコミュニティトークン。BSC のボンディングカーブで公平にローンチし、ローンチと同時に流動性を提供します。'
+        title: 'Ant Protocol',
+        desc: 'Ant Protocol は、Binance Agent ID 認証による Web3 コミュニティ、ボンディングカーブによる公平なローンチ、ソーシャル機能・助農コマース・会員特典への発展を目指すプロジェクトです。'
       },
       ko: {
-        title: 'ANT Agent',
-        desc: 'ANT Agent는 AI 에이전트를 위한 커뮤니티 토큰입니다. BSC 본딩 커브로 공정하게 출시되며 출시 즉시 유동성이 제공됩니다.'
+        title: 'Ant Protocol',
+        desc: 'Ant Protocol은 Binance Agent ID 인증 기반 Web3 커뮤니티, 본딩 커브 공정 출시, 소셜 기능·농가 지원 커머스·멤버십 혜택으로 확장하는 프로젝트입니다.'
       }
     };
 
@@ -2718,7 +2705,7 @@
         '公平发射': '公平發射',
         '链上奖励': '鏈上獎勵',
         'AI 智能体 · 铸造曲线 · Binance ID 验证 · 上线即流动性 · 链上8代奖励 · 持币奖励 ·AI 智能体 · 铸造曲线 · Binance ID 验证 · 上线即流动性 · 链上8代奖励 · 持币奖励': 'AI 智能體 · 鑄造曲線 · Binance ID 驗證 · 上線即流動性 · 鏈上 8 代獎勵 · 持幣獎勵 · AI 智能體 · 鑄造曲線 · Binance ID 驗證 · 上線即流動性 · 鏈上 8 代獎勵 · 持幣獎勵',
-        'ANT Agent 主视觉': 'ANT Agent 主視覺',
+        'Ant Protocol 主视觉': 'Ant Protocol 主視覺',
         '铸造或退款': '鑄造或退款',
         '铸造': '鑄造',
         '退款': '退款',
@@ -2804,7 +2791,7 @@
         '公平发射': 'Fair Launch',
         '链上奖励': 'On-chain Rewards',
         'AI 智能体 · 铸造曲线 · Binance ID 验证 · 上线即流动性 · 链上8代奖励 · 持币奖励 ·AI 智能体 · 铸造曲线 · Binance ID 验证 · 上线即流动性 · 链上8代奖励 · 持币奖励': 'AI Agents · Bonding Curve · Binance ID Verification · Liquidity at Launch · 8-Level On-chain Rewards · Holder Rewards · AI Agents · Bonding Curve · Binance ID Verification · Liquidity at Launch · 8-Level On-chain Rewards · Holder Rewards',
-        'ANT Agent 主视觉': 'ANT Agent key visual',
+        'Ant Protocol 主视觉': 'Ant Protocol key visual',
         '铸造或退款': 'Mint or refund',
         '铸造': 'Mint',
         '退款': 'Refund',
@@ -2890,7 +2877,7 @@
         '公平发射': 'フェアローンチ',
         '链上奖励': 'オンチェーン報酬',
         'AI 智能体 · 铸造曲线 · Binance ID 验证 · 上线即流动性 · 链上8代奖励 · 持币奖励 ·AI 智能体 · 铸造曲线 · Binance ID 验证 · 上线即流动性 · 链上8代奖励 · 持币奖励': 'AIエージェント · ボンディングカーブ · Binance ID 認証 · ローンチ即流動性 · オンチェーン8世代報酬 · 保有者報酬 · AIエージェント · ボンディングカーブ · Binance ID 認証 · ローンチ即流動性 · オンチェーン8世代報酬 · 保有者報酬',
-        'ANT Agent 主视觉': 'ANT Agent メインビジュアル',
+        'Ant Protocol 主视觉': 'Ant Protocol メインビジュアル',
         '铸造或退款': 'ミントまたは返金',
         '铸造': 'ミント',
         '退款': '返金',
@@ -2976,7 +2963,7 @@
         '公平发射': '공정 출시',
         '链上奖励': '온체인 보상',
         'AI 智能体 · 铸造曲线 · Binance ID 验证 · 上线即流动性 · 链上8代奖励 · 持币奖励 ·AI 智能体 · 铸造曲线 · Binance ID 验证 · 上线即流动性 · 链上8代奖励 · 持币奖励': 'AI 에이전트 · 본딩 커브 · Binance ID 인증 · 출시 즉시 유동성 · 온체인 8대 추천 보상 · 홀더 보상 · AI 에이전트 · 본딩 커브 · Binance ID 인증 · 출시 즉시 유동성 · 온체인 8대 추천 보상 · 홀더 보상',
-        'ANT Agent 主视觉': 'ANT Agent 메인 비주얼',
+        'Ant Protocol 主视觉': 'Ant Protocol 메인 비주얼',
         '铸造或退款': '민팅 또는 환불',
         '铸造': '민팅',
         '退款': '환불',
@@ -3406,6 +3393,62 @@
       Object.assign(I18N[lang], RENAME_I18N[lang]);
     });
 
+    // 当前首屏与奖励规则的统一词条；后合并，覆盖已下线的旧文案。
+    var PAGE_I18N = {
+      'zh-TW': {
+        'Binance Agent ID 共建 Web3 社区共识': 'Binance Agent ID 共建 Web3 社群共識',
+        'ANT 以 Agent ID 授权铸造的方式沿上升曲线公平发射，达到 100 BNB 自动上线交易。它是原生通证、共识基础，承载着社区未来。上线后 3% 交易税分配给所有共识者，随着社区不断壮大，生态系统逐步完善，ANT 的治理权不可或缺，将获得更多赋能。': 'ANT 以 Agent ID 授權鑄造的方式沿上升曲線公平發射，達到 100 BNB 自動上線交易。它是原生通證、共識基礎，承載著社群未來。上線後 3% 交易稅分配給所有共識者，隨著社群不斷壯大，生態系統逐步完善，ANT 的治理權不可或缺，將獲得更多賦能。',
+        '按持仓权重分配给达标者。': '依持倉權重分配給符合資格者。',
+        '奖励执行：资金池每笔交易实时分配。': '獎勵執行：資金池每筆交易即時分配。',
+        '最低持币：': '最低持幣：',
+        '100 万 ANT': '100 萬 ANT',
+        '，无须质押，未领取奖励持续累计，随时可领。': '，無須質押，未領取獎勵持續累計，隨時可領。',
+        '邀请方式：上线交易之前，通过邀请铸造锁定关系；上线后向被邀请人发送': '邀請方式：上線交易之前，透過邀請鑄造鎖定關係；上線後向被邀請人發送',
+        '邀请奖励：被邀请人与资金池发生交易则邀请人即可获得奖励。': '邀請獎勵：被邀請人與資金池發生交易時，邀請人即可獲得獎勵。',
+        '买卖交易收取 3% ANT': '買賣交易收取 3% ANT'
+      },
+      en: {
+        'Binance Agent ID 共建 Web3 社区共识': 'Building Web3 community consensus with Binance Agent ID',
+        'ANT 以 Agent ID 授权铸造的方式沿上升曲线公平发射，达到 100 BNB 自动上线交易。它是原生通证、共识基础，承载着社区未来。上线后 3% 交易税分配给所有共识者，随着社区不断壮大，生态系统逐步完善，ANT 的治理权不可或缺，将获得更多赋能。': 'ANT launches fairly along a rising bonding curve through Agent ID-authorized minting, with trading automatically enabled at 100 BNB. It is the native token and foundation of community consensus, carrying the future of the community. After launch, the 3% trading tax is distributed to all consensus participants. As the community grows and the ecosystem matures, ANT governance will become indispensable and gain greater utility.',
+        '按持仓权重分配给达标者。': 'Distributed by balance weight to eligible holders.',
+        '奖励执行：资金池每笔交易实时分配。': 'Reward distribution: allocated in real time on every liquidity-pool transaction.',
+        '最低持币：': 'Minimum holding: ',
+        '100 万 ANT': '1,000,000 ANT',
+        '，无须质押，未领取奖励持续累计，随时可领。': ' No staking is required. Unclaimed rewards keep accumulating and can be claimed at any time.',
+        '邀请方式：上线交易之前，通过邀请铸造锁定关系；上线后向被邀请人发送': 'Invitation: before launch, lock the relationship through referral minting; after launch, send ',
+        '邀请奖励：被邀请人与资金池发生交易则邀请人即可获得奖励。': 'Referral rewards: when an invitee transacts with the liquidity pool, the inviter receives a reward.',
+        '买卖交易收取 3% ANT': 'A 3% ANT tax applies to buys and sells'
+      },
+      ja: {
+        'Binance Agent ID 共建 Web3 社区共识': 'Binance Agent ID で築く Web3 コミュニティの共識',
+        'ANT 以 Agent ID 授权铸造的方式沿上升曲线公平发射，达到 100 BNB 自动上线交易。它是原生通证、共识基础，承载着社区未来。上线后 3% 交易税分配给所有共识者，随着社区不断壮大，生态系统逐步完善，ANT 的治理权不可或缺，将获得更多赋能。': 'ANT は Agent ID 認証によるミントで上昇カーブに沿って公平にローンチされ、100 BNB に達すると自動的に取引が開始されます。ANT はネイティブトークンであり、コミュニティの共識と未来を支える基盤です。ローンチ後は 3% の取引税がすべての共識参加者に分配されます。コミュニティの成長とエコシステムの発展に伴い、ANT のガバナンス権は不可欠となり、さらなる機能が加わります。',
+        '按持仓权重分配给达标者。': '保有残高のウェイトに応じて、対象者に分配されます。',
+        '奖励执行：资金池每笔交易实时分配。': '報酬分配：流動性プールの各取引でリアルタイムに分配されます。',
+        '最低持币：': '最低保有数量：',
+        '100 万 ANT': '100万 ANT',
+        '，无须质押，未领取奖励持续累计，随时可领。': '。ステーキングは不要で、未受領の報酬は継続的に累積され、いつでも受け取れます。',
+        '邀请方式：上线交易之前，通过邀请铸造锁定关系；上线后向被邀请人发送': '招待方法：ローンチ前は招待ミントで関係を確定し、ローンチ後は招待相手に',
+        '邀请奖励：被邀请人与资金池发生交易则邀请人即可获得奖励。': '招待報酬：招待されたユーザーが流動性プールで取引すると、招待者が報酬を受け取ります。',
+        '买卖交易收取 3% ANT': '売買取引には 3% の ANT が課されます'
+      },
+      ko: {
+        'Binance Agent ID 共建 Web3 社区共识': 'Binance Agent ID로 함께 만드는 Web3 커뮤니티 합의',
+        'ANT 以 Agent ID 授权铸造的方式沿上升曲线公平发射，达到 100 BNB 自动上线交易。它是原生通证、共识基础，承载着社区未来。上线后 3% 交易税分配给所有共识者，随着社区不断壮大，生态系统逐步完善，ANT 的治理权不可或缺，将获得更多赋能。': 'ANT는 Agent ID 인증 기반 민팅을 통해 상승 본딩 커브를 따라 공정하게 출시되며, 100 BNB에 도달하면 자동으로 거래가 시작됩니다. ANT는 네이티브 토큰이자 커뮤니티 합의의 기반으로, 커뮤니티의 미래를 담고 있습니다. 출시 후 3% 거래세는 모든 합의 참여자에게 배분됩니다. 커뮤니티가 성장하고 생태계가 발전함에 따라 ANT 거버넌스 권한은 필수 요소가 되며 더 많은 기능이 부여됩니다.',
+        '按持仓权重分配给达标者。': '보유량 가중치에 따라 자격을 갖춘 보유자에게 배분됩니다.',
+        '奖励执行：资金池每笔交易实时分配。': '보상 배분: 유동성 풀의 각 거래에서 실시간으로 배분됩니다.',
+        '最低持币：': '최소 보유량: ',
+        '100 万 ANT': '100만 ANT',
+        '，无须质押，未领取奖励持续累计，随时可领。': ' 스테이킹이 필요 없으며, 미수령 보상은 계속 누적되고 언제든지 수령할 수 있습니다.',
+        '邀请方式：上线交易之前，通过邀请铸造锁定关系；上线后向被邀请人发送': '초대 방법: 출시 전에는 초대 민팅으로 관계를 확정하고, 출시 후에는 초대받은 사용자에게 ',
+        '邀请奖励：被邀请人与资金池发生交易则邀请人即可获得奖励。': '추천 보상: 초대받은 사용자가 유동성 풀에서 거래하면 초대자에게 보상이 지급됩니다.',
+        '买卖交易收取 3% ANT': '매수·매도 거래에 3% ANT가 부과됩니다'
+      }
+    };
+    Object.keys(PAGE_I18N).forEach(function (lang) {
+      if (!I18N[lang]) I18N[lang] = {};
+      Object.assign(I18N[lang], PAGE_I18N[lang]);
+    });
+
     /* ============================================================
        二、小工具函数
        ============================================================ */
@@ -3476,7 +3519,7 @@
     // 属性文案：placeholder / aria-label / title
     function translateAttrs() {
       var dict = I18N[currentLang] || {};
-      [['placeholder', 'zhPh'], ['aria-label', 'zhAria'], ['title', 'zhTitle']]
+      [['placeholder', 'zhPh'], ['aria-label', 'zhAria'], ['title', 'zhTitle'], ['alt', 'zhAlt']]
         .forEach(function (rule) {
           var attr = rule[0], cacheKey = rule[1];
           document.querySelectorAll('[' + attr + ']').forEach(function (el) {
@@ -3751,7 +3794,6 @@
       $('burn-balance').textContent = fmt(state.myAnt) + ' ANT';
 
       $('my-reward').textContent = fmt(state.myReward, 2);
-      renderRewardPending();
     }
 
     /* ============================================================
@@ -3766,26 +3808,6 @@
     function clearFieldError(errorId, input) {
       $(errorId).hidden = true;
       input.classList.remove('input-error');
-    }
-
-    // 持币奖励「待分配」金额 + 距下次分配倒计时（满 100 万或满 24 小时任一条件触发）
-    var HOLDER_REWARD_THRESHOLD_ANT = 1000000;
-    var HOLDER_REWARD_WAIT_SECONDS = 86400;
-    function renderRewardPending() {
-      var pendingEl = $('reward-pending');
-      var cdEl = $('reward-countdown');
-      if (!pendingEl || !cdEl) return;
-      pendingEl.textContent = fmt(state.rewardPool, 2) + ' ANT';
-      if (!state.launched) { cdEl.textContent = '00:00:00'; return; }
-      if (state.rewardPool >= HOLDER_REWARD_THRESHOLD_ANT) { cdEl.textContent = tr('可分配'); return; }
-      var startedAt = Number(state.rewardRoundStartedAt || 0);
-      if (!startedAt) { cdEl.textContent = '00:00:00'; return; }
-      var left = startedAt + HOLDER_REWARD_WAIT_SECONDS - Math.floor(Date.now() / 1000);
-      if (left <= 0) { cdEl.textContent = tr('可分配'); return; }
-      var h = Math.floor(left / 3600);
-      var m = Math.floor((left % 3600) / 60);
-      var s = left % 60;
-      cdEl.textContent = [h, m, s].map(function (n) { return n < 10 ? '0' + n : '' + n; }).join(':');
     }
 
     function updateMint() {
@@ -3887,7 +3909,12 @@
     // 电脑端将说明段落的右边界锁定到第一行“抢先铸造”的“造”字
     function syncOverviewTextBoundary() {
       var desc = $('overview-desc');
+      if (!desc) return;
       var lead = desc.querySelector('.overview-lead');
+      if (!lead) {
+        desc.style.width = '';
+        return;
+      }
       if (window.matchMedia('(max-width: 880px)').matches) {
         desc.style.width = '';
         lead.style.whiteSpace = '';
@@ -4865,16 +4892,13 @@
         if (!ethersLib) { toast(tr('链上数据读取失败，请刷新页面重试')); return; }
         // 链上模式：清空演示数据，避免把演示值误当真实链上数据
         state.netBNB = 0; state.shares = 0; state.invited = 0;
-        state.myMinted = 0; state.myAnt = 0; state.rewardPool = 0; state.myReward = 0;
-        state.rewardRoundStartedAt = 0;
+        state.myMinted = 0; state.myAnt = 0; state.myReward = 0;
         await initChain();
         refreshChain();
         setInterval(function () {
           if (document.hidden) return; // 标签页不可见时暂停轮询，避免无效请求
           refreshChain();
         }, 15000);
-        // 倒计时按本地时间每秒刷新，不额外请求链上数据
-        setInterval(renderRewardPending, 1000);
         // 切回前台时立即刷新一次
         document.addEventListener('visibilitychange', function () {
           if (!document.hidden && chainReady) refreshChain();
