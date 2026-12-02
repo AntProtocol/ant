@@ -6,30 +6,32 @@
 <title>ANT Protocol</title>
 
 <!-- 站点描述与关键词（给搜索引擎和社交平台看） -->
-<meta name="description" content="Ant Protocol 以 Binance Agent ID 验证共建 Web3 社区，通过曲线铸造公平发射，并逐步拓展社交、助农电商与会员权益。" />
+<meta name="description" content="Ant Protocol 以 Binance Agent ID 验证共建 Web3 社区，通过曲线铸造公平发射。" />
 <meta name="keywords" content="Ant Protocol, ANT, Web3 身份, Binance Agent ID, 社区共建, 铸造曲线, BSC" />
 <meta name="author" content="ANT Protocol" />
-<meta name="theme-color" content="#08070c" />
+<meta name="theme-color" content="#f3f8fd" />
 
 <!-- 浏览器标签页图标：内联 SVG 版本的 ANT Logo（无需额外图片文件） -->
-<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 80 80'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%238b5cf6'/%3E%3Cstop offset='1' stop-color='%233b82f6'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect x='4' y='4' width='72' height='72' rx='18' fill='url(%23g)'/%3E%3Cpath d='M24 58 L40 20 L56 58' fill='none' stroke='%23fff' stroke-width='6' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cpath d='M31 45 H49' fill='none' stroke='%2308070c' stroke-width='6' stroke-linecap='round'/%3E%3Ccircle cx='40' cy='45' r='4' fill='%23fff'/%3E%3C/svg%3E" />
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 80 80'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%2338bdf8'/%3E%3Cstop offset='1' stop-color='%238b5cf6'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect x='4' y='4' width='72' height='72' rx='18' fill='url(%23g)'/%3E%3Cpath d='M24 58 L40 20 L56 58' fill='none' stroke='%23fff' stroke-width='6' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cpath d='M31 45 H49' fill='none' stroke='%2308111f' stroke-width='6' stroke-linecap='round'/%3E%3Ccircle cx='40' cy='45' r='4' fill='%23fff'/%3E%3C/svg%3E" />
 <style>
   /* ============================================================
-     0. 配色变量：黑底 + 紫/蓝强调，紫色只用于主操作和关键数字
+     0. 配色变量：浅蓝主色，紫 / 粉点缀，白色正文，红色预警
      ============================================================ */
   :root{
-    --bg: #08070c;          /* 页面背景 */
-    --card: #14131a;        /* 卡片背景 */
-    --field: #1d1c26;       /* 输入框 / 次级背景 */
-    --border: #2c2a3a;      /* 边框 */
-    --purple: #8b5cf6;      /* 主紫 */
-    --purple-light: #a78bfa;/* 紫亮 */
-    --blue: #3b82f6;        /* 蓝 */
-    --blue-light: #60a5fa;  /* 蓝亮 */
+    --bg: #f3f8fd;          /* 浅蓝白页面背景 */
+    --card: #ffffff;        /* 白色卡片背景 */
+    --field: #edf5fb;       /* 浅蓝灰输入框 / 次级背景 */
+    --border: #d5e4f0;      /* 浅蓝边框 */
+    --blue: #7dd3fc;        /* 浅蓝主色 */
+    --blue-light: #0284c7;  /* 白色背景上的可读蓝色文字 */
+    --purple: #a78bfa;      /* 紫色辅助 */
+    --purple-light: #7c3aed;/* 白色背景上的可读紫色文字 */
     --white: #ffffff;
-    --muted: #9ca3af;       /* 次要文字 */
-    --danger: #ef4444;      /* 危险红（销毁） */
-    --grad: linear-gradient(135deg, #8b5cf6 0%, #3b82f6 100%);
+    --text: #1e293b;        /* 深蓝灰正文 */
+    --muted: #64748b;       /* 次要文字 */
+    --danger: #dc2626;      /* 红色预警文字 */
+    --grad: linear-gradient(135deg, #7dd3fc 0%, #60a5fa 45%, #a78bfa 100%);
+    --grad-text: linear-gradient(135deg, #0284c7 0%, #7c3aed 100%);
     --radius: 16px;
   }
 
@@ -42,20 +44,21 @@
 
   body{
     min-height: 100vh;
-    color: var(--white);
+    color: var(--text);
     font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC",
                  "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
     font-size: 15px;
     line-height: 1.65;
     -webkit-font-smoothing: antialiased;
     background:
-      radial-gradient(720px 340px at 50% -90px, rgba(139, 92, 246, .16), transparent 70%),
+      radial-gradient(720px 340px at 50% -90px, rgba(125, 211, 252, .14), transparent 70%),
+      radial-gradient(520px 280px at 92% 0, rgba(167, 139, 250, .06), transparent 70%),
       var(--bg);
     background-repeat: no-repeat;
   }
 
   a{ color: var(--blue-light); text-decoration: none; }
-  a:hover{ color: var(--white); }
+  a:hover{ color: var(--text); }
 
   /* ============================================================
      1. 顶部栏
@@ -64,7 +67,7 @@
     position: sticky;
     top: 0;
     z-index: 10;
-    background: rgba(8, 7, 12, .86);
+    background: rgba(19, 38, 61, .90);
     backdrop-filter: blur(12px);
     border-bottom: 1px solid var(--border);
   }
@@ -149,7 +152,7 @@
     border-radius: 8px;
     padding: 10px 12px;
     background: transparent;
-    color: var(--white);
+    color: var(--text);
     font: inherit;
     font-size: 14px;
     text-align: left;
@@ -214,7 +217,7 @@
     font-size: 14px;
     font-weight: 600;
     font-family: inherit;
-    color: var(--white);
+    color: var(--text);
     background: var(--field);
     cursor: pointer;
     transition: transform .12s ease, filter .12s ease, border-color .12s ease, background .12s ease;
@@ -232,7 +235,7 @@
     border-color: var(--border);
     color: var(--muted);
   }
-  .btn-ghost:hover{ color: var(--white); border-color: var(--purple); }
+  .btn-ghost:hover{ color: var(--text); border-color: var(--purple); }
   /* 复制成功后的对勾反馈 */
   .btn.is-copied{ color: #22c55e; border-color: rgba(34, 197, 94, .55); }
   .btn-danger{
@@ -336,7 +339,7 @@
   }
   /* 链徽章可点击跳转 BscScan */
   .badge-link{ text-decoration: none; }
-  .badge-link:hover{ color: var(--white); border-color: var(--purple); }
+  .badge-link:hover{ color: var(--text); border-color: var(--purple); }
   .tags{
     display: flex;
     flex-wrap: wrap;
@@ -362,9 +365,10 @@
     align-items: center;
     justify-content: center;
     background:
-      radial-gradient(220px 180px at 18% 12%, rgba(139, 92, 246, .30), transparent 70%),
-      radial-gradient(240px 200px at 86% 92%, rgba(59, 130, 246, .24), transparent 70%),
-      linear-gradient(160deg, #191725, #100f18);
+      radial-gradient(220px 180px at 18% 12%, rgba(125, 211, 252, .28), transparent 70%),
+      radial-gradient(220px 190px at 86% 18%, rgba(167, 139, 250, .22), transparent 70%),
+      radial-gradient(240px 200px at 86% 92%, rgba(167, 139, 250, .20), transparent 70%),
+      linear-gradient(160deg, #21425f, #152c46);
   }
   /* 细网格：向中心渐隐，避免看起来太满 */
   .overview-visual::before{
@@ -688,10 +692,10 @@
     cursor: pointer;
     transition: color .12s ease, background .12s ease;
   }
-  .tab:hover{ color: var(--white); }
+  .tab:hover{ color: var(--text); }
   .tab.is-active{
     background: var(--grad);
-    color: var(--white);
+    color: var(--text);
   }
 
   /* 进度条 */
@@ -739,7 +743,7 @@
     background: var(--field);
     border: 1px solid var(--border);
     border-radius: 10px;
-    color: var(--white);
+    color: var(--text);
     font-family: inherit;
     font-size: 22px;
     line-height: 1;
@@ -747,8 +751,8 @@
     touch-action: manipulation;
     transition: border-color .12s ease, background .12s ease;
   }
-  .step-btn:hover{ border-color: var(--purple); background: #232130; }
-  .step-btn:active{ background: #2a2738; }
+  .step-btn:hover{ border-color: var(--purple); background: #1b3049; }
+  .step-btn:active{ background: #213b57; }
   .stepper input{
     width: auto;
     flex: 1;
@@ -791,7 +795,7 @@
     touch-action: manipulation;
     transition: border-color .12s ease, color .12s ease;
   }
-  .max-btn:hover{ border-color: var(--purple); color: var(--white); }
+  .max-btn:hover{ border-color: var(--purple); color: var(--text); }
 
   /* 输入框下方的错误提示 */
   .field-error{
@@ -818,7 +822,7 @@
     background: var(--field);
     border: 1px solid var(--border);
     border-radius: 10px;
-    color: var(--white);
+    color: var(--text);
     font-family: inherit;
     font-size: 15px;
     padding: 11px 13px;
@@ -920,7 +924,7 @@
     border: 0;
     outline: none;
     padding: 4px;
-    color: var(--white);
+    color: var(--text);
     font-size: 13px;
   }
   #bind-form input::placeholder{ color: var(--muted); }
@@ -1006,7 +1010,7 @@
     background: rgba(139, 92, 246, .12);
     border: 1px solid rgba(139, 92, 246, .35);
   }
-  .rule strong{ color: var(--white); font-weight: 600; }
+  .rule strong{ color: var(--text); font-weight: 600; }
   .reward-main .amount{
     font-size: 30px;
     font-weight: 700;
@@ -1092,7 +1096,7 @@
     font-size: 13px;
     color: var(--muted);
   }
-  .slogan strong{ color: var(--white); }
+  .slogan strong{ color: var(--text); }
 
   /* ============================================================
      4. 页脚
@@ -1142,7 +1146,7 @@
   .footer-row code{
     font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
     font-size: 13px;
-    color: var(--white);
+    color: var(--text);
     background: var(--field);
     border: 1px solid var(--border);
     border-radius: 8px;
@@ -1239,7 +1243,7 @@
     gap: 5px;
     border: 1px solid rgba(139, 92, 246, .45);
     background: rgba(139, 92, 246, .14);
-    color: var(--white);
+    color: var(--text);
     font: inherit;
     font-size: 12px;
     font-weight: 600;
@@ -1280,7 +1284,7 @@
     border-radius: 7px;
     cursor: pointer;
   }
-  .lang-opt:hover{ background: rgba(255, 255, 255, .05); color: var(--white); }
+  .lang-opt:hover{ background: rgba(255, 255, 255, .05); color: var(--text); }
   .lang-opt.is-active{ color: var(--purple-light); }
   .disclaimer{
     margin: 0;
@@ -1407,7 +1411,7 @@
     min-width: 32px;
     height: 32px;
   }
-  .modal-close:hover{ color: var(--white); background: var(--field); }
+  .modal-close:hover{ color: var(--text); background: var(--field); }
   .wallet-list{ display: grid; gap: 8px; }
   .wallet-item{
     display: flex;
@@ -1418,7 +1422,7 @@
     background: var(--field);
     border: 1px solid var(--border);
     border-radius: 12px;
-    color: var(--white);
+    color: var(--text);
     font-family: inherit;
     font-size: 14px;
     font-weight: 600;
@@ -1426,7 +1430,7 @@
     cursor: pointer;
     transition: border-color .12s ease, background .12s ease;
   }
-  .wallet-item:hover{ border-color: var(--purple); background: #232130; }
+  .wallet-item:hover{ border-color: var(--purple); background: #1b3049; }
   .wallet-item img{
     width: 28px;
     height: 28px;
@@ -1506,7 +1510,7 @@
   }
   /* 关键值（地址、强调项）高亮为白色 */
   .agent-auth-main strong,
-  .agent-addr-row code{ color: var(--white); }
+  .agent-addr-row code{ color: var(--text); }
   /* 输入框下方的红字提示不受正文灰色影响 */
   .agent-auth-main .field-error{ color: var(--danger); }
   /* 验证结果等提示内容用红色显示 */
@@ -1569,7 +1573,7 @@
     border-radius: 10px;
     background: rgba(20, 19, 26, .96);
     border: 1px solid var(--border);
-    color: var(--white);
+    color: var(--text);
     font-size: 14px;
     line-height: 1.5;
     text-align: center;
@@ -1706,6 +1710,162 @@
   @media (max-width: 340px){
     .brand-text{ display: none; }
   }
+  /* ============================================================
+     7. 统一品牌色：浅蓝主操作，紫 / 粉辅助，红色仅用于预警
+     ============================================================ */
+  a{ color: var(--blue-light); }
+  a:hover{ color: var(--purple-light); }
+  .btn-primary{
+    color: #08111f;
+    box-shadow: 0 6px 20px rgba(125, 211, 252, .20);
+  }
+  .btn-danger{ background: #ef4444; color: #ffffff; }
+  .btn-ghost:hover,
+  .quick-nav-item:hover{ color: var(--blue-light); border-color: var(--blue); }
+  .quick-nav-item.is-unverified{ color: var(--danger); }
+  .quick-nav-item.is-unverified:hover{ color: #fca5a5; }
+  .wallet-addr{ color: var(--blue-light); }
+  .agent-badge{
+    color: var(--purple-light);
+    background: rgba(167, 139, 250, .12);
+    border-color: rgba(167, 139, 250, .42);
+  }
+  .overview .subtitle{ color: var(--blue-light); }
+  .badge{
+    color: var(--blue-light);
+    background: rgba(125, 211, 252, .10);
+    border-color: rgba(125, 211, 252, .42);
+  }
+  .badge-link:hover{ color: var(--purple-light); border-color: var(--purple-light); }
+  .tab.is-active{ color: #08111f; }
+  .step-btn:hover,
+  .wallet-item:hover{ border-color: var(--blue); }
+  .max-btn{ color: var(--blue-light); }
+  .max-btn:hover{ color: var(--purple-light); border-color: var(--purple-light); }
+  .field input:focus{
+    border-color: var(--blue);
+    box-shadow: 0 0 0 3px rgba(125, 211, 252, .16);
+  }
+  .field input::placeholder{ color: #71849b; }
+  .input-error{ box-shadow: 0 0 0 3px rgba(248, 113, 113, .16) !important; }
+  .est-row{ border-bottom-color: rgba(41, 67, 95, .9); }
+  .code-chip code,
+  .link-code{ color: var(--blue-light); }
+  .bind-badge{
+    color: var(--purple-light);
+    background: rgba(167, 139, 250, .12);
+    border-color: rgba(167, 139, 250, .38);
+  }
+  .rule-num{
+    color: var(--blue-light);
+    background: rgba(125, 211, 252, .10);
+    border-color: rgba(125, 211, 252, .34);
+  }
+  .footer-links a:hover{ color: var(--purple-light); }
+  .partner-link:hover{ color: var(--purple-light); border-color: var(--purple); }
+  .lang-btn{
+    color: var(--blue-light);
+    background: rgba(125, 211, 252, .10);
+    border-color: rgba(125, 211, 252, .42);
+  }
+  .lang-btn:hover{
+    color: var(--purple-light);
+    background: rgba(167, 139, 250, .10);
+    border-color: rgba(167, 139, 250, .48);
+  }
+  .lang-opt.is-active{ color: var(--purple-light); }
+  .disclaimer{ color: #71849b; }
+  .wallet-tag{
+    color: var(--purple-light);
+    background: rgba(167, 139, 250, .12);
+    border-color: rgba(167, 139, 250, .38);
+  }
+  .wallet-fallback{ color: #08111f; }
+  #agent-verify-result,
+  #pass-claim-hint{ color: var(--purple-light); }
+  #agent-verify-result.is-error,
+  #pass-expiry.is-warn,
+  #toast-msg{ color: var(--danger); }
+  .modal-mask{ background: rgba(3, 8, 18, .76); }
+  .lite-toast{
+    color: var(--danger);
+    background: rgba(27, 52, 80, .97);
+    border-color: rgba(248, 113, 113, .48);
+  }
+  .ov-halo{
+    background: radial-gradient(circle, rgba(125, 211, 252, .34), rgba(167, 139, 250, .18) 48%, rgba(167, 139, 250, .08) 62%, transparent 74%);
+  }
+  .ov-beam{ background: linear-gradient(115deg, transparent 40%, rgba(125, 211, 252, .14) 50%, transparent 60%); }
+  .ov-orbit--2::before{ box-shadow: 0 0 14px rgba(125, 211, 252, .9); }
+  .ov-scan{ background: linear-gradient(to bottom, transparent, rgba(125, 211, 252, .10) 60%, rgba(125, 211, 252, .26)); }
+  .ov-marquee{
+    color: rgba(186, 230, 253, .82);
+    background: linear-gradient(to top, rgba(19, 38, 61, .92), rgba(19, 38, 61, 0));
+  }
+  /* ============================================================
+     8. 浅蓝白主题：白色卡片、深色正文、浅蓝主操作
+     ============================================================ */
+  body{
+    color: var(--text);
+    background:
+      radial-gradient(720px 340px at 50% -90px, rgba(125, 211, 252, .24), transparent 70%),
+      radial-gradient(520px 280px at 92% 0, rgba(167, 139, 250, .10), transparent 70%),
+      var(--bg);
+  }
+  .topbar{
+    background: rgba(255, 255, 255, .88);
+    box-shadow: 0 4px 20px rgba(30, 64, 100, .05);
+  }
+  .card{
+    background: var(--card);
+    box-shadow: 0 10px 30px rgba(30, 64, 100, .06);
+  }
+  .btn-primary,
+  .tab.is-active,
+  .wallet-fallback{ color: #082f49; }
+  .btn-primary{ box-shadow: 0 6px 18px rgba(56, 189, 248, .20); }
+  .quick-nav-item.is-verified,
+  .quick-nav-item.is-verified:hover,
+  .btn.is-copied,
+  #btn-refresh-pass.is-refresh-ok{ color: #15803d; }
+  .step-btn:hover,
+  .wallet-item:hover{ background: #e3f1fa; }
+  .step-btn:active{ background: #d2e9f7; }
+  .lang-opt:hover{ background: #e3f1fa; }
+  .field input::placeholder{ color: #94a3b8; }
+  .est-row{ border-bottom-color: #d5e4f0; }
+  .grad-text,
+  .reward-main .amount{ background: var(--grad-text); -webkit-background-clip: text; background-clip: text; }
+  .overview-visual{
+    background:
+      radial-gradient(220px 180px at 18% 12%, rgba(125, 211, 252, .32), transparent 70%),
+      radial-gradient(220px 190px at 86% 18%, rgba(167, 139, 250, .22), transparent 70%),
+      radial-gradient(240px 200px at 86% 92%, rgba(96, 165, 250, .18), transparent 70%),
+      linear-gradient(160deg, #e0f2fe, #ede9fe);
+  }
+  .overview-visual::before{
+    background-image:
+      linear-gradient(rgba(2, 132, 199, .08) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(2, 132, 199, .08) 1px, transparent 1px);
+  }
+  .overview-visual::after{ background: linear-gradient(to top, rgba(255, 255, 255, .72), transparent); }
+  .overview-visual img{ filter: drop-shadow(0 18px 30px rgba(30, 64, 100, .20)); }
+  .ov-dots{
+    background-image:
+      radial-gradient(circle, rgba(2, 132, 199, .38) 1px, transparent 1.8px),
+      radial-gradient(circle, rgba(124, 58, 237, .36) 1.2px, transparent 2px);
+  }
+  .ov-marquee{
+    color: rgba(2, 132, 199, .82);
+    background: linear-gradient(to top, rgba(255, 255, 255, .94), rgba(255, 255, 255, 0));
+  }
+  .lite-toast{
+    color: var(--danger);
+    background: rgba(255, 255, 255, .98);
+    border-color: rgba(220, 38, 38, .38);
+    box-shadow: 0 10px 30px rgba(30, 64, 100, .14);
+  }
+  .disclaimer{ color: var(--muted); }
 </style>
 </head>
 <body>
@@ -1718,14 +1878,14 @@
         <svg class="logo" viewBox="0 0 80 80" width="76" height="76" aria-label="Ant Protocol Logo">
           <defs>
             <linearGradient id="ga" x1="0" y1="0" x2="1" y2="1">
-              <stop offset="0" stop-color="#8b5cf6"/>
-              <stop offset="1" stop-color="#3b82f6"/>
+              <stop offset="0" stop-color="#38bdf8"/>
+              <stop offset="1" stop-color="#8b5cf6"/>
             </linearGradient>
           </defs>
           <rect x="4" y="4" width="72" height="72" rx="18" fill="url(#ga)"/>
           <path d="M24 58 L40 20 L56 58" fill="none" stroke="#fff" stroke-width="6"
                 stroke-linecap="round" stroke-linejoin="round"/>
-          <path d="M31 45 H49" fill="none" stroke="#08070c" stroke-width="6" stroke-linecap="round"/>
+          <path d="M31 45 H49" fill="none" stroke="#08111f" stroke-width="6" stroke-linecap="round"/>
           <circle cx="40" cy="45" r="4" fill="#fff"/>
         </svg>
         <div class="brand-text">
@@ -1735,7 +1895,7 @@
 
       <!-- 右侧：未连接只显示连接按钮；已连接显示“断开链接 + 缩略地址” -->
       <div class="wallet-area">
-        <span id="agent-badge" class="agent-badge" hidden>身份 NFT 已持有</span>
+        <span id="agent-badge" class="agent-badge" hidden>已通过验证</span>
         <button id="btn-connect" class="btn btn-primary">连接钱包</button>
         <button id="btn-disconnect" class="btn btn-ghost" hidden>断开链接</button>
         <span id="wallet-addr" class="wallet-addr" hidden>—</span>
@@ -1788,9 +1948,9 @@
         <p class="desc" id="overview-desc">ANT 以 Agent ID 授权铸造的方式沿上升曲线公平发射，达到 100 BNB 自动上线交易。它是原生通证、共识基础，承载着社区未来。上线后 3% 交易税分配给所有共识者，随着社区不断壮大，生态系统逐步完善，ANT 的治理权不可或缺，将获得更多赋能。</p>
         
         <div class="tags">
-          <span>AI 引领</span>
+          <span>Web3 身份</span>
           <span>曲线铸造</span>
-          <span>链上奖励</span>
+          <span>实时奖励</span>
         </div>
       </div>
 
@@ -1814,7 +1974,7 @@
         <span class="ov-scan"></span>
         <span class="ov-side ov-side--l"></span>
         <span class="ov-side ov-side--r"></span>
-        <span class="ov-marquee"><span>AI 智能体 · 铸造曲线 · Binance ID 验证 · 上线即流动性 · 链上8代奖励 · 持币奖励 ·AI 智能体 · 铸造曲线 · Binance ID 验证 · 上线即流动性 · 链上8代奖励 · 持币奖励</span></span>
+        <span class="ov-marquee"><span>Web3 身份 · 铸造曲线 · Binance Agent ID 验证 · 上线即流动性 · 链上 8 代奖励 · 实时持币奖励 · Web3 身份 · 铸造曲线 · Binance Agent ID 验证 · 上线即流动性 · 链上 8 代奖励 · 实时持币奖励</span></span>
         <img src="./ANT-1.png" alt="Ant Protocol 主视觉" />
       </div>
     </section>
@@ -1976,7 +2136,7 @@
       </div>
     </section>
 
-    <!-- ================= ③ 持币奖励 + ④ 宣传 ================= -->
+    <!-- ================= ③ 持币奖励 + ④ 说明 ================= -->
     <div class="grid-2">
 
       <section class="card" id="card-rewards">
@@ -2091,8 +2251,8 @@
           <svg viewBox="0 0 40 40" width="36" height="36" aria-hidden="true">
             <defs>
               <linearGradient id="agenticGrad" x1="0" y1="0" x2="1" y2="1">
-                <stop offset="0" stop-color="#8b5cf6"/>
-                <stop offset="1" stop-color="#3b82f6"/>
+                <stop offset="0" stop-color="#38bdf8"/>
+                <stop offset="1" stop-color="#8b5cf6"/>
               </linearGradient>
             </defs>
             <rect width="40" height="40" rx="10" fill="url(#agenticGrad)"/>
@@ -2135,19 +2295,19 @@
           <svg class="logo" viewBox="0 0 80 80" width="76" height="76" aria-label="Ant Protocol Logo">
             <defs>
               <linearGradient id="gf" x1="0" y1="0" x2="1" y2="1">
-                <stop offset="0" stop-color="#8b5cf6"/>
-                <stop offset="1" stop-color="#3b82f6"/>
+                <stop offset="0" stop-color="#38bdf8"/>
+                <stop offset="1" stop-color="#8b5cf6"/>
               </linearGradient>
             </defs>
             <rect x="4" y="4" width="72" height="72" rx="18" fill="url(#gf)"/>
             <path d="M24 58 L40 20 L56 58" fill="none" stroke="#fff" stroke-width="6"
                   stroke-linecap="round" stroke-linejoin="round"/>
-            <path d="M31 45 H49" fill="none" stroke="#08070c" stroke-width="6" stroke-linecap="round"/>
+            <path d="M31 45 H49" fill="none" stroke="#08111f" stroke-width="6" stroke-linecap="round"/>
             <circle cx="40" cy="45" r="4" fill="#fff"/>
           </svg>
           <div class="brand-text">
             <strong>ANT Protocol</strong>
-            <span>AI 智能体共建社区</span>
+            <span>Web3 身份共建社区</span>
           </div>
         </div>
 
@@ -3405,7 +3565,11 @@
         '，无须质押，未领取奖励持续累计，随时可领。': '，無須質押，未領取獎勵持續累計，隨時可領。',
         '邀请方式：上线交易之前，通过邀请铸造锁定关系；上线后向被邀请人发送': '邀請方式：上線交易之前，透過邀請鑄造鎖定關係；上線後向被邀請人發送',
         '邀请奖励：被邀请人与资金池发生交易则邀请人即可获得奖励。': '邀請獎勵：被邀請人與資金池發生交易時，邀請人即可獲得獎勵。',
-        '买卖交易收取 3% ANT': '買賣交易收取 3% ANT'
+        '买卖交易收取 3% ANT': '買賣交易收取 3% ANT',
+        'Web3 身份': 'Web3 身份',
+        '实时奖励': '即時獎勵',
+        'Web3 身份共建社区': 'Web3 身份共建社群',
+        'Web3 身份 · 铸造曲线 · Binance Agent ID 验证 · 上线即流动性 · 链上 8 代奖励 · 实时持币奖励 · Web3 身份 · 铸造曲线 · Binance Agent ID 验证 · 上线即流动性 · 链上 8 代奖励 · 实时持币奖励': 'Web3 身份 · 鑄造曲線 · Binance Agent ID 驗證 · 上線即流動性 · 鏈上 8 代獎勵 · 即時持幣獎勵 · Web3 身份 · 鑄造曲線 · Binance Agent ID 驗證 · 上線即流動性 · 鏈上 8 代獎勵 · 即時持幣獎勵'
       },
       en: {
         'Binance Agent ID 共建 Web3 社区共识': 'Building Web3 community consensus with Binance Agent ID',
@@ -3417,7 +3581,11 @@
         '，无须质押，未领取奖励持续累计，随时可领。': ' No staking is required. Unclaimed rewards keep accumulating and can be claimed at any time.',
         '邀请方式：上线交易之前，通过邀请铸造锁定关系；上线后向被邀请人发送': 'Invitation: before launch, lock the relationship through referral minting; after launch, send ',
         '邀请奖励：被邀请人与资金池发生交易则邀请人即可获得奖励。': 'Referral rewards: when an invitee transacts with the liquidity pool, the inviter receives a reward.',
-        '买卖交易收取 3% ANT': 'A 3% ANT tax applies to buys and sells'
+        '买卖交易收取 3% ANT': 'A 3% ANT tax applies to buys and sells',
+        'Web3 身份': 'Web3 Identity',
+        '实时奖励': 'Real-time Rewards',
+        'Web3 身份共建社区': 'Web3 Identity Community',
+        'Web3 身份 · 铸造曲线 · Binance Agent ID 验证 · 上线即流动性 · 链上 8 代奖励 · 实时持币奖励 · Web3 身份 · 铸造曲线 · Binance Agent ID 验证 · 上线即流动性 · 链上 8 代奖励 · 实时持币奖励': 'Web3 Identity · Bonding Curve · Binance Agent ID Verification · Liquidity at Launch · 8-Level On-chain Rewards · Real-time Holder Rewards · Web3 Identity · Bonding Curve · Binance Agent ID Verification · Liquidity at Launch · 8-Level On-chain Rewards · Real-time Holder Rewards'
       },
       ja: {
         'Binance Agent ID 共建 Web3 社区共识': 'Binance Agent ID で築く Web3 コミュニティの共識',
@@ -3429,7 +3597,11 @@
         '，无须质押，未领取奖励持续累计，随时可领。': '。ステーキングは不要で、未受領の報酬は継続的に累積され、いつでも受け取れます。',
         '邀请方式：上线交易之前，通过邀请铸造锁定关系；上线后向被邀请人发送': '招待方法：ローンチ前は招待ミントで関係を確定し、ローンチ後は招待相手に',
         '邀请奖励：被邀请人与资金池发生交易则邀请人即可获得奖励。': '招待報酬：招待されたユーザーが流動性プールで取引すると、招待者が報酬を受け取ります。',
-        '买卖交易收取 3% ANT': '売買取引には 3% の ANT が課されます'
+        '买卖交易收取 3% ANT': '売買取引には 3% の ANT が課されます',
+        'Web3 身份': 'Web3 アイデンティティ',
+        '实时奖励': 'リアルタイム報酬',
+        'Web3 身份共建社区': 'Web3 アイデンティティ共創コミュニティ',
+        'Web3 身份 · 铸造曲线 · Binance Agent ID 验证 · 上线即流动性 · 链上 8 代奖励 · 实时持币奖励 · Web3 身份 · 铸造曲线 · Binance Agent ID 验证 · 上线即流动性 · 链上 8 代奖励 · 实时持币奖励': 'Web3 アイデンティティ · ボンディングカーブ · Binance Agent ID 認証 · ローンチ時に流動性提供 · オンチェーン 8 代報酬 · リアルタイム保有者報酬 · Web3 アイデンティティ · ボンディングカーブ · Binance Agent ID 認証 · ローンチ時に流動性提供 · オンチェーン 8 代報酬 · リアルタイム保有者報酬'
       },
       ko: {
         'Binance Agent ID 共建 Web3 社区共识': 'Binance Agent ID로 함께 만드는 Web3 커뮤니티 합의',
@@ -3441,7 +3613,11 @@
         '，无须质押，未领取奖励持续累计，随时可领。': ' 스테이킹이 필요 없으며, 미수령 보상은 계속 누적되고 언제든지 수령할 수 있습니다.',
         '邀请方式：上线交易之前，通过邀请铸造锁定关系；上线后向被邀请人发送': '초대 방법: 출시 전에는 초대 민팅으로 관계를 확정하고, 출시 후에는 초대받은 사용자에게 ',
         '邀请奖励：被邀请人与资金池发生交易则邀请人即可获得奖励。': '추천 보상: 초대받은 사용자가 유동성 풀에서 거래하면 초대자에게 보상이 지급됩니다.',
-        '买卖交易收取 3% ANT': '매수·매도 거래에 3% ANT가 부과됩니다'
+        '买卖交易收取 3% ANT': '매수·매도 거래에 3% ANT가 부과됩니다',
+        'Web3 身份': 'Web3 신원',
+        '实时奖励': '실시간 보상',
+        'Web3 身份共建社区': 'Web3 신원 기반 공동 커뮤니티',
+        'Web3 身份 · 铸造曲线 · Binance Agent ID 验证 · 上线即流动性 · 链上 8 代奖励 · 实时持币奖励 · Web3 身份 · 铸造曲线 · Binance Agent ID 验证 · 上线即流动性 · 链上 8 代奖励 · 实时持币奖励': 'Web3 신원 · 본딩 커브 · Binance Agent ID 인증 · 출시 시 유동성 제공 · 온체인 8대 보상 · 실시간 홀더 보상 · Web3 신원 · 본딩 커브 · Binance Agent ID 인증 · 출시 시 유동성 제공 · 온체인 8대 보상 · 실시간 홀더 보상'
       }
     };
     Object.keys(PAGE_I18N).forEach(function (lang) {
