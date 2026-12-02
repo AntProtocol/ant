@@ -103,13 +103,15 @@
   }
 
   .wallet-area{
+    position: relative;
     display: flex;
     align-items: center;
     gap: 10px;
     flex: none;              /* 不参与压缩，保证和 Logo 同排靠右 */
   }
-  /* 已连接时展示的缩略地址，位于断开按钮右侧 */
+  /* 已连接时展示的缩略地址；点击打开复制 / 断开菜单 */
   .wallet-addr{
+    appearance: none;
     font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
     font-size: 13px;
     color: var(--purple-light);
@@ -117,7 +119,45 @@
     border: 1px solid var(--border);
     border-radius: 999px;
     padding: 7px 14px;
+    white-space: nowrap;
+    cursor: pointer;
   }
+  .wallet-addr:hover,
+  .wallet-addr[aria-expanded="true"]{ border-color: var(--blue); }
+  .wallet-menu{
+    position: absolute;
+    top: calc(100% + 8px);
+    right: 0;
+    z-index: 45;
+    min-width: 150px;
+    padding: 6px;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    box-shadow: 0 14px 36px rgba(30, 41, 59, .16);
+  }
+  .wallet-menu-item{
+    display: block;
+    width: 100%;
+    border: 0;
+    border-radius: 8px;
+    padding: 10px 12px;
+    background: transparent;
+    color: var(--text);
+    font: inherit;
+    font-size: 14px;
+    text-align: left;
+    white-space: nowrap;
+    cursor: pointer;
+  }
+  .wallet-menu-item:hover{ background: var(--field); color: var(--blue-light); }
+  .wallet-menu-item.is-danger{
+    margin-top: 4px;
+    border-top: 1px solid var(--border);
+    border-radius: 0 0 8px 8px;
+    color: var(--danger);
+  }
+  .wallet-menu-item.is-danger:hover{ background: #fef2f2; color: var(--danger); }
 
   /* Agent 钱包授权状态徽章 */
   .agent-badge{
@@ -1692,6 +1732,8 @@
     .modal-actions{ justify-content: stretch; }
     .modal-actions .btn{ flex: 1; }
     .wallet-area .btn{ padding: 7px 11px; font-size: 13px; }
+    /* 手机端由地址弹层承载断开操作，避免顶栏拥挤 */
+    .wallet-area #btn-disconnect{ display: none !important; }
   }
   @media (max-width: 400px){
     .brand-text strong{ font-size: 14px; }
@@ -1893,12 +1935,17 @@
         </div>
       </div>
 
-      <!-- 右侧：未连接只显示连接按钮；已连接显示“断开链接 + 缩略地址” -->
+      <!-- 右侧：电脑端保留断开按钮；手机端点击缩略地址打开钱包菜单 -->
       <div class="wallet-area">
         <span id="agent-badge" class="agent-badge" hidden>已通过验证</span>
         <button id="btn-connect" class="btn btn-primary">连接钱包</button>
         <button id="btn-disconnect" class="btn btn-ghost" hidden>断开链接</button>
-        <span id="wallet-addr" class="wallet-addr" hidden>—</span>
+        <button id="wallet-addr" class="wallet-addr" type="button" hidden
+                aria-haspopup="menu" aria-expanded="false" aria-controls="wallet-menu">—</button>
+        <div id="wallet-menu" class="wallet-menu" role="menu" hidden>
+          <button id="btn-copy-wallet" class="wallet-menu-item" type="button" role="menuitem">复制地址</button>
+          <button id="btn-menu-disconnect" class="wallet-menu-item is-danger" type="button" role="menuitem">断开链接</button>
+        </div>
       </div>
       <div class="quick-nav" id="quick-nav">
         <button class="btn btn-ghost quick-nav-toggle" id="nav-toggle" type="button"
@@ -3345,6 +3392,7 @@
         '绑定后不可更改。': '綁定後不可更改。',
         '绑定失败': '綁定失敗',
         '未命名钱包': '未命名錢包',
+        '复制地址': '複製地址',
         '已复制': '已複製',
       },
       en: {
@@ -3384,6 +3432,7 @@
         '绑定后不可更改。': 'It cannot be changed after binding.',
         '绑定失败': 'Binding failed',
         '未命名钱包': 'Unnamed wallet',
+        '复制地址': 'Copy address',
         '已复制': 'Copied',
       },
       ja: {
@@ -3423,6 +3472,7 @@
         '绑定后不可更改。': 'バインド後は変更できません。',
         '绑定失败': 'バインドに失敗しました',
         '未命名钱包': '名称未設定のウォレット',
+        '复制地址': 'アドレスをコピー',
         '已复制': 'コピーしました',
       },
       ko: {
@@ -3462,6 +3512,7 @@
         '绑定后不可更改。': '바인딩 후에는 변경할 수 없습니다.',
         '绑定失败': '바인딩 실패',
         '未命名钱包': '이름 없는 지갑',
+        '复制地址': '주소 복사',
         '已复制': '복사되었습니다',
       }
     };
@@ -4105,7 +4156,13 @@
       if (leadWidth > available) lead.style.whiteSpace = 'normal';
     }
 
+    function closeWalletMenu() {
+      $('wallet-menu').hidden = true;
+      $('wallet-addr').setAttribute('aria-expanded', 'false');
+    }
+
     function setWallet(addr) {
+      closeWalletMenu();
       var next = addr || null;
       var changed = state.wallet !== next;
       state.wallet = next;
@@ -4798,7 +4855,8 @@
 
     // 连接 / 断开
     $('btn-connect').addEventListener('click', connectWallet);
-    $('btn-disconnect').addEventListener('click', function () {
+    function disconnectWallet() {
+      closeWalletMenu();
       currentProvider = null;
       setWallet(null);
       state.agentAddr = '';
@@ -4807,6 +4865,33 @@
       state.cap = 0;
       updateAgentStatus();
       refreshPassState();
+    }
+    $('btn-disconnect').addEventListener('click', disconnectWallet);
+    $('btn-menu-disconnect').addEventListener('click', disconnectWallet);
+
+    // 缩略地址菜单：复制完整地址，或在手机端断开连接
+    $('wallet-addr').addEventListener('click', function () {
+      if (!state.wallet) return;
+      var menu = $('wallet-menu');
+      var willOpen = menu.hidden;
+      menu.hidden = !willOpen;
+      this.setAttribute('aria-expanded', String(willOpen));
+    });
+    $('btn-copy-wallet').addEventListener('click', function () {
+      if (!state.wallet) return;
+      copyText(state.wallet, '', function () {
+        closeWalletMenu();
+        liteToast('已复制');
+      });
+    });
+    document.addEventListener('click', function (e) {
+      if (!e.target.closest('.wallet-area')) closeWalletMenu();
+    });
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape' && !$('wallet-menu').hidden) {
+        closeWalletMenu();
+        $('wallet-addr').focus();
+      }
     });
 
     // 铸造：主网/测试网统一由持有 AntAgentPass 的普通地址 W 直接签名。
