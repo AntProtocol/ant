@@ -1,0 +1,4897 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>ANT Agent</title>
+
+<!-- 站点描述与关键词（给搜索引擎和社交平台看） -->
+<meta name="description" content="ANT Agent 是面向 AI 智能体协作网络发行的 BSC 铸造曲线代币" />
+<meta name="keywords" content="ANT Agent, ANT 代币, AI 智能体, 社区共建, 铸造曲线, BSC" />
+<meta name="author" content="ANT Agent" />
+<meta name="theme-color" content="#08070c" />
+
+<!-- 浏览器标签页图标：内联 SVG 版本的 ANT Logo（无需额外图片文件） -->
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 80 80'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%238b5cf6'/%3E%3Cstop offset='1' stop-color='%233b82f6'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect x='4' y='4' width='72' height='72' rx='18' fill='url(%23g)'/%3E%3Cpath d='M24 58 L40 20 L56 58' fill='none' stroke='%23fff' stroke-width='6' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cpath d='M31 45 H49' fill='none' stroke='%2308070c' stroke-width='6' stroke-linecap='round'/%3E%3Ccircle cx='40' cy='45' r='4' fill='%23fff'/%3E%3C/svg%3E" />
+<style>
+  /* ============================================================
+     0. 配色变量：黑底 + 紫/蓝强调，紫色只用于主操作和关键数字
+     ============================================================ */
+  :root{
+    --bg: #08070c;          /* 页面背景 */
+    --card: #14131a;        /* 卡片背景 */
+    --field: #1d1c26;       /* 输入框 / 次级背景 */
+    --border: #2c2a3a;      /* 边框 */
+    --purple: #8b5cf6;      /* 主紫 */
+    --purple-light: #a78bfa;/* 紫亮 */
+    --blue: #3b82f6;        /* 蓝 */
+    --blue-light: #60a5fa;  /* 蓝亮 */
+    --white: #ffffff;
+    --muted: #9ca3af;       /* 次要文字 */
+    --danger: #ef4444;      /* 危险红（销毁） */
+    --grad: linear-gradient(135deg, #8b5cf6 0%, #3b82f6 100%);
+    --radius: 16px;
+  }
+
+  *{ box-sizing: border-box; }
+  html, body{ margin: 0; padding: 0; }
+  /* 禁止整页横向滚动：clip 不产生滚动容器，不会破坏头部 sticky */
+  html, body{ overflow-x: clip; max-width: 100%; }
+  @supports not (overflow: clip){ html, body{ overflow-x: hidden; } }
+  [hidden]{ display: none !important; }
+
+  body{
+    min-height: 100vh;
+    color: var(--white);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC",
+                 "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+    font-size: 15px;
+    line-height: 1.65;
+    -webkit-font-smoothing: antialiased;
+    background:
+      radial-gradient(720px 340px at 50% -90px, rgba(139, 92, 246, .16), transparent 70%),
+      var(--bg);
+    background-repeat: no-repeat;
+  }
+
+  a{ color: var(--blue-light); text-decoration: none; }
+  a:hover{ color: var(--white); }
+
+  /* ============================================================
+     1. 顶部栏
+     ============================================================ */
+  .topbar{
+    position: sticky;
+    top: 0;
+    z-index: 10;
+    background: rgba(8, 7, 12, .86);
+    backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--border);
+  }
+  .topbar-inner{
+    max-width: 1120px;
+    margin: 0 auto;
+    padding: 12px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    /* 不换行：钱包地址和断开按钮始终与 Logo 同一行、居右 */
+    flex-wrap: nowrap;
+  }
+  .brand{
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
+    margin-right: auto;
+  }
+  .brand .logo{
+    width: 44px;
+    height: 44px;
+    display: block;
+    flex: none;
+  }
+  .brand-text strong{
+    display: block;
+    font-size: 18px;
+    letter-spacing: .3px;
+    line-height: 1.2;
+  }
+
+  .wallet-area{
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex: none;              /* 不参与压缩，保证和 Logo 同排靠右 */
+  }
+  /* 已连接时展示的缩略地址，位于断开按钮右侧 */
+  .wallet-addr{
+    font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+    font-size: 13px;
+    color: var(--purple-light);
+    background: var(--field);
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    padding: 7px 14px;
+  }
+
+  /* Agent 钱包授权状态徽章 */
+  .agent-badge{
+    font-size: 12px;
+    color: var(--purple-light);
+    background: rgba(139, 92, 246, .12);
+    border: 1px solid rgba(139, 92, 246, .45);
+    border-radius: 999px;
+    padding: 5px 11px;
+    white-space: nowrap;
+  }
+
+  /* 顶部折叠导航：仅提供页面区域定位，不改变钱包连接逻辑 */
+  .quick-nav{ position: relative; flex: none; }
+  .quick-nav-toggle{ display: inline-flex; align-items: center; gap: 6px; }
+  .quick-nav-menu{
+    position: absolute;
+    right: 0;
+    top: calc(100% + 8px);
+    z-index: 40;
+    width: 142px;
+    padding: 6px;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    box-shadow: 0 14px 36px rgba(0,0,0,.38);
+  }
+  .quick-nav-item{
+    display: block;
+    width: 100%;
+    border: 0;
+    border-radius: 8px;
+    padding: 10px 12px;
+    background: transparent;
+    color: var(--white);
+    font: inherit;
+    font-size: 14px;
+    text-align: left;
+    cursor: pointer;
+  }
+  .quick-nav-item:hover{ background: var(--field); color: var(--purple-light); }
+
+  /* BSC 认证按钮：未认证=琥珀色（待完成），已验证=绿色且不可点 */
+  .quick-nav-item.is-unverified{ color: #f59e0b; }
+  .quick-nav-item.is-unverified:hover{ color: #fbbf24; }
+  .quick-nav-item.is-verified{ color: #22c55e; cursor: default; }
+  .quick-nav-item.is-verified:hover{ background: transparent; color: #22c55e; }
+
+  /* 滚动定位时为吸顶头部预留空间，避免目标区域贴到视口顶部 */
+  #card-mint, #card-invite, #card-rewards{ scroll-margin-top: 96px; }
+
+  /* 宽屏：折叠入口展开为横向导航，紧邻品牌；钱包仍保持最右侧 */
+  @media (min-width: 1100px){
+    .brand{ order: 1; margin-right: 0; }
+    .quick-nav{ order: 2; margin-left: clamp(36px, 5vw, 72px); }
+    .wallet-area{ order: 3; margin-left: auto; }
+    .quick-nav-toggle{ display: none; }
+    .quick-nav-menu{
+      position: static;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      width: auto;
+      padding: 0;
+      background: transparent;
+      border: 0;
+      border-radius: 0;
+      box-shadow: none;
+    }
+    .quick-nav-item{
+      width: auto;
+      min-height: 37px;
+      padding: 8px 10px;
+      font-size: 14px;
+      font-weight: 600;
+      line-height: 20px;
+      white-space: nowrap;
+    }
+    .quick-nav .lang-btn{
+      min-height: 37px;
+      padding: 8px 10px;
+      font-size: 14px;
+      font-weight: 600;
+      line-height: 20px;
+      white-space: nowrap;
+    }
+  }
+
+  /* ============================================================
+     2. 按钮
+     ============================================================ */
+  .btn{
+    appearance: none;
+    border: 1px solid transparent;
+    border-radius: 10px;
+    padding: 10px 18px;
+    font-size: 14px;
+    font-weight: 600;
+    font-family: inherit;
+    color: var(--white);
+    background: var(--field);
+    cursor: pointer;
+    transition: transform .12s ease, filter .12s ease, border-color .12s ease, background .12s ease;
+    white-space: nowrap;
+  }
+  .btn:hover{ filter: brightness(1.12); }
+  .btn:active{ transform: translateY(1px); }
+  .btn:disabled{ opacity: .6; cursor: not-allowed; }
+  .btn-primary{
+    background: var(--grad);
+    box-shadow: 0 6px 18px rgba(99, 102, 241, .25);
+  }
+  .btn-ghost{
+    background: transparent;
+    border-color: var(--border);
+    color: var(--muted);
+  }
+  .btn-ghost:hover{ color: var(--white); border-color: var(--purple); }
+  /* 复制成功后的对勾反馈 */
+  .btn.is-copied{ color: #22c55e; border-color: rgba(34, 197, 94, .55); }
+  .btn-danger{
+    background: var(--danger);
+    box-shadow: 0 6px 18px rgba(239, 68, 68, .22);
+  }
+  .btn-sm{ padding: 7px 12px; font-size: 13px; }
+  .btn-xs{ padding: 4px 10px; font-size: 12px; border-radius: 8px; }
+  /* 复制按钮：扩大触控区，移动端更易点击 */
+  .code-chip .btn-xs{ padding: 7px 10px; min-width: 32px; min-height: 32px; }
+  .btn-block{ width: 100%; padding: 13px 18px; font-size: 15px; }
+
+  /* ============================================================
+     3. 主体布局
+     ============================================================ */
+  .wrap{
+    max-width: 1120px;
+    margin: 0 auto;
+    padding: 28px 24px 8px;
+    display: grid;
+    gap: 20px;
+  }
+  .grid-2{
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 20px;
+  }
+  /* ③ 交易税分配放左侧、持币奖励放右侧（只调视觉顺序，DOM 不变） */
+  .grid-2 > .card:nth-child(1){ order: 2; }
+  .grid-2 > .card:nth-child(2){ order: 1; }
+  /* 两卡并排时高度拉齐：持币奖励的规则块吸底，避免下方留空 */
+  .grid-2 > .card{ display: flex; flex-direction: column; }
+  .grid-2 > .card > .rules{ margin-top: auto; }
+
+  .card{
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 24px;
+  }
+  .card-title{
+    margin: 0 0 6px;
+    font-size: 18px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .card-title .dot{
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    background: var(--grad);
+    flex: none;
+  }
+  .card-desc{
+    margin: 0 0 18px;
+    color: var(--muted);
+    font-size: 14px;
+  }
+  .hint{
+    color: var(--muted);
+    font-size: 13px;
+    margin: 10px 0 0;
+  }
+  /* 邀请统计下方那行说明，与上方拉开距离 */
+  .invite-stats + .hint{ margin-top: 18px; }
+
+  /* ---------- ① 项目概述 ---------- */
+  .overview{
+    display: grid;
+    grid-template-columns: 1.35fr .9fr;
+    gap: 28px;
+    align-items: center;
+  }
+  .overview h1{
+    margin: 12px 0 6px;
+    font-size: 32px;
+    line-height: 1.2;
+    letter-spacing: .2px;
+  }
+  .overview .subtitle{
+    margin: 0 0 12px;
+    font-size: 15px;
+    color: var(--purple-light);
+  }
+  .overview .desc{
+    margin: 0 0 16px;
+    color: var(--muted);
+    font-size: 14px;
+  }
+  .badge{
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+    padding: 4px 11px;
+    border-radius: 999px;
+    border: 1px solid rgba(139, 92, 246, .45);
+    background: rgba(139, 92, 246, .12);
+    color: var(--purple-light);
+  }
+  /* 链徽章可点击跳转 BscScan */
+  .badge-link{ text-decoration: none; }
+  .badge-link:hover{ color: var(--white); border-color: var(--purple); }
+  .tags{
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .tags span{
+    font-size: 13px;
+    color: var(--muted);
+    background: var(--field);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 5px 11px;
+  }
+
+  /* 右侧主视觉：图片 + 光晕 + 网格背景 */
+  .overview-visual{
+    position: relative;
+    height: 300px;
+    border-radius: 16px;
+    border: 1px solid var(--border);
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background:
+      radial-gradient(220px 180px at 18% 12%, rgba(139, 92, 246, .30), transparent 70%),
+      radial-gradient(240px 200px at 86% 92%, rgba(59, 130, 246, .24), transparent 70%),
+      linear-gradient(160deg, #191725, #100f18);
+  }
+  /* 细网格：向中心渐隐，避免看起来太满 */
+  .overview-visual::before{
+    content: "";
+    position: absolute;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(255, 255, 255, .05) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(255, 255, 255, .05) 1px, transparent 1px);
+    background-size: 32px 32px;
+    -webkit-mask-image: radial-gradient(circle at 50% 50%, #000 26%, transparent 76%);
+    mask-image: radial-gradient(circle at 50% 50%, #000 26%, transparent 76%);
+  }
+  /* 图片下方的柔和暗角，让主视觉更聚焦 */
+  .overview-visual::after{
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 45%;
+    background: linear-gradient(to top, rgba(16, 15, 24, .75), transparent);
+    pointer-events: none;
+  }
+  .overview-visual img{
+    position: relative;
+    z-index: 2;
+    max-width: 78%;
+    max-height: 84%;
+    width: auto;
+    height: auto;
+    filter: drop-shadow(0 18px 36px rgba(0, 0, 0, .5));
+  }
+
+  /* 装饰一：图片背后的同心轨道环 */
+  .ov-ring{
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    border-radius: 50%;
+    transform: translate(-50%, -50%);
+    pointer-events: none;
+  }
+  .ov-ring--1{
+    width: 270px;
+    height: 270px;
+    border: 1px solid rgba(167, 139, 250, .22);
+  }
+  .ov-ring--2{
+    width: 380px;
+    height: 380px;
+    border: 1px dashed rgba(96, 165, 250, .18);
+  }
+  /* 装饰二：大轨道上缓慢转动的小光点 */
+  .ov-orbit{
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 380px;
+    height: 380px;
+    margin: -190px 0 0 -190px;
+    pointer-events: none;
+  }
+  .ov-orbit::before{
+    content: "";
+    position: absolute;
+    top: -4px;
+    left: 50%;
+    width: 8px;
+    height: 8px;
+    margin-left: -4px;
+    border-radius: 50%;
+    background: var(--purple-light);
+    box-shadow: 0 0 14px rgba(167, 139, 250, .9);
+  }
+  @media (prefers-reduced-motion: no-preference){
+    .ov-orbit{ animation: ov-spin 36s linear infinite; }
+    @keyframes ov-spin{
+      from{ transform: rotate(0deg); }
+      to{ transform: rotate(360deg); }
+    }
+  }
+  /* 装饰三：散落的光点（两层不同间距，避免过于规律） */
+  .ov-dots{
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    opacity: .55;
+    background-image:
+      radial-gradient(circle, rgba(255, 255, 255, .55) 1px, transparent 1.8px),
+      radial-gradient(circle, rgba(167, 139, 250, .65) 1.2px, transparent 2px);
+    background-size: 118px 118px, 173px 173px;
+    background-position: 22px 34px, 70px 92px;
+    -webkit-mask-image: radial-gradient(circle at 50% 50%, #000 22%, transparent 82%);
+    mask-image: radial-gradient(circle at 50% 50%, #000 22%, transparent 82%);
+  }
+  /* 装饰四：斜向光带 */
+  .ov-beam{
+    position: absolute;
+    inset: -30%;
+    pointer-events: none;
+    background: linear-gradient(115deg, transparent 40%, rgba(139, 92, 246, .14) 50%, transparent 60%);
+  }
+  /* 装饰五：四角 HUD 角标 */
+  .ov-corner{
+    position: absolute;
+    width: 16px;
+    height: 16px;
+    border: 1px solid rgba(167, 139, 250, .45);
+    pointer-events: none;
+  }
+  .ov-corner--tl{ top: 14px; left: 14px; border-right: 0; border-bottom: 0; border-radius: 4px 0 0 0; }
+  .ov-corner--tr{ top: 14px; right: 14px; border-left: 0; border-bottom: 0; border-radius: 0 4px 0 0; }
+  .ov-corner--bl{ bottom: 14px; left: 14px; border-right: 0; border-top: 0; border-radius: 0 0 0 4px; }
+  .ov-corner--br{ bottom: 14px; right: 14px; border-left: 0; border-top: 0; border-radius: 0 0 4px 0; }
+
+  /* 装饰六：内圈反向旋转的蓝色小光点 */
+  .ov-orbit--2{
+    width: 270px;
+    height: 270px;
+    margin: -135px 0 0 -135px;
+  }
+  .ov-orbit--2::before{
+    top: -3px;
+    width: 6px;
+    height: 6px;
+    margin-left: -3px;
+    left: 16%;
+    background: var(--blue-light);
+    box-shadow: 0 0 14px rgba(96, 165, 250, .9);
+  }
+  @media (prefers-reduced-motion: no-preference){
+    .ov-orbit--2{ animation: ov-spin-rev 52s linear infinite; }
+    @keyframes ov-spin-rev{
+      from{ transform: rotate(0deg); }
+      to{ transform: rotate(-360deg); }
+    }
+  }
+
+  /* 装饰七：内圈刻度线（每 15° 一格） */
+  .ov-ticks{
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 270px;
+    height: 270px;
+    margin: -135px 0 0 -135px;
+    border-radius: 50%;
+    pointer-events: none;
+    opacity: .55;
+    background: repeating-conic-gradient(
+      from 0deg,
+      rgba(167, 139, 250, .6) 0deg .7deg,
+      transparent .7deg 15deg
+    );
+    -webkit-mask-image: radial-gradient(circle, transparent 0 128px, #000 128px 135px, transparent 135px);
+    mask-image: radial-gradient(circle, transparent 0 128px, #000 128px 135px, transparent 135px);
+  }
+
+  /* 装饰八：图片背后的呼吸光晕 */
+  .ov-halo{
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 240px;
+    height: 240px;
+    margin: -120px 0 0 -120px;
+    border-radius: 50%;
+    z-index: 1;
+    pointer-events: none;
+    background: radial-gradient(circle, rgba(139, 92, 246, .40), rgba(59, 130, 246, .14) 55%, transparent 72%);
+    filter: blur(6px);
+  }
+  @media (prefers-reduced-motion: no-preference){
+    .ov-halo{ animation: ov-breathe 6s ease-in-out infinite; }
+    @keyframes ov-breathe{
+      0%, 100%{ opacity: .55; transform: scale(.94); }
+      50%{ opacity: 1; transform: scale(1.06); }
+    }
+  }
+
+  /* 装饰九：漂浮的十字星标 */
+  .ov-plus{
+    position: absolute;
+    width: 10px;
+    height: 10px;
+    opacity: .5;
+    pointer-events: none;
+  }
+  .ov-plus::before,
+  .ov-plus::after{
+    content: "";
+    position: absolute;
+    background: rgba(167, 139, 250, .75);
+  }
+  .ov-plus::before{ left: 50%; top: 0; width: 1px; height: 100%; }
+  .ov-plus::after{ top: 50%; left: 0; width: 100%; height: 1px; }
+  .ov-plus--1{ top: 20%; right: 20%; }
+  .ov-plus--2{ bottom: 22%; left: 15%; }
+  .ov-plus--3{
+    top: 46%;
+    left: 10%;
+    width: 7px;
+    height: 7px;
+    opacity: .35;
+  }
+
+  /* 装饰十：自上而下的扫描光带 */
+  .ov-scan{
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    height: 70px;
+    pointer-events: none;
+    opacity: .55;
+    background: linear-gradient(to bottom, transparent, rgba(96, 165, 250, .10) 60%, rgba(96, 165, 250, .26));
+  }
+  @media (prefers-reduced-motion: no-preference){
+    .ov-scan{ animation: ov-scan 9s linear infinite; }
+    @keyframes ov-scan{
+      from{ transform: translateY(-80px); }
+      to{ transform: translateY(320px); }
+    }
+  }
+
+  /* 装饰十一：左右两侧竖排刻度块 */
+  .ov-side{
+    position: absolute;
+    top: 50%;
+    width: 3px;
+    height: 130px;
+    margin-top: -65px;
+    pointer-events: none;
+    opacity: .4;
+    background-image: linear-gradient(rgba(167, 139, 250, .8) 2px, transparent 2px);
+    background-size: 3px 9px;
+    -webkit-mask-image: linear-gradient(to bottom, transparent, #000 25%, #000 75%, transparent);
+    mask-image: linear-gradient(to bottom, transparent, #000 25%, #000 75%, transparent);
+  }
+  .ov-side--l{ left: 22px; }
+  .ov-side--r{ right: 22px; }
+
+  /* 装饰十二：底部循环滚动的关键词带 */
+  .ov-marquee{
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 26px;
+    overflow: hidden;
+    z-index: 2;
+    pointer-events: none;
+    display: flex;
+    align-items: center;
+    font-size: 11px;
+    letter-spacing: 1px;
+    white-space: nowrap;
+    color: rgba(167, 139, 250, .8);
+    background: linear-gradient(to top, rgba(12, 11, 18, .9), rgba(12, 11, 18, 0));
+    -webkit-mask-image: linear-gradient(90deg, transparent, #000 10%, #000 90%, transparent);
+    mask-image: linear-gradient(90deg, transparent, #000 10%, #000 90%, transparent);
+  }
+  .ov-marquee > span{ display: inline-block; }
+  @media (prefers-reduced-motion: no-preference){
+    .ov-marquee > span{ animation: ov-marquee 22s linear infinite; }
+    @keyframes ov-marquee{
+      from{ transform: translateX(0); }
+      to{ transform: translateX(-50%); }
+    }
+  }
+
+  /* ---------- ② 铸造 / 销毁 + 邀请 ---------- */
+  .mint-grid{
+    display: grid;
+    grid-template-columns: 1.15fr .85fr;
+  }
+  .agent-status{ font-size:13px; margin:8px 0; line-height:1.6; }
+  /* 我的地址：地址单独成行显示 */
+  .agent-addr-row code{
+    display: block;
+    margin-top: 4px;
+    word-break: break-all;
+  }
+  .agent-status code{ word-break:break-all; }
+  .mint-left{ padding-right: 26px; }
+  .mint-right{
+    padding-left: 26px;
+    border-left: 1px solid var(--border);
+  }
+  /* 邀请栏随左栏高度拉伸时，各区块在垂直方向均匀分布，避免底部留白 */
+  #card-invite{
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+  }
+
+  /* 左右切换的 tab：占满所在栏宽度、文字居中，更大气 */
+  .tabs{
+    display: flex;
+    width: 100%;
+    gap: 4px;
+    padding: 4px;
+    background: var(--field);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    margin-bottom: 18px;
+  }
+  .tab{
+    appearance: none;
+    flex: 1;
+    border: 0;
+    background: transparent;
+    color: var(--muted);
+    font-family: inherit;
+    font-size: 15px;
+    font-weight: 600;
+    text-align: center;
+    padding: 11px 0;
+    border-radius: 9px;
+    cursor: pointer;
+    transition: color .12s ease, background .12s ease;
+  }
+  .tab:hover{ color: var(--white); }
+  .tab.is-active{
+    background: var(--grad);
+    color: var(--white);
+  }
+
+  /* 进度条 */
+  .progress-head{
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 12px;
+    margin-bottom: 8px;
+  }
+  .progress-head span{ font-size: 13px; color: var(--muted); }
+  .progress-head strong{
+    font-size: 14px;
+    font-variant-numeric: tabular-nums;
+  }
+  .progress{
+    height: 10px;
+    border-radius: 999px;
+    background: var(--field);
+    border: 1px solid var(--border);
+    overflow: hidden;
+  }
+  .progress-fill{
+    height: 100%;
+    width: 0%;
+    border-radius: 999px;
+    background: var(--grad);
+    transition: width .35s ease;
+  }
+
+  /* 份数步进器：左减右加，手指好点 */
+  .stepper{
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .step-btn{
+    appearance: none;
+    width: 46px;
+    height: 46px;
+    flex: none;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--field);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    color: var(--white);
+    font-family: inherit;
+    font-size: 22px;
+    line-height: 1;
+    cursor: pointer;
+    touch-action: manipulation;
+    transition: border-color .12s ease, background .12s ease;
+  }
+  .step-btn:hover{ border-color: var(--purple); background: #232130; }
+  .step-btn:active{ background: #2a2738; }
+  .stepper input{
+    width: auto;
+    flex: 1;
+    min-width: 0;
+    height: 46px;
+    padding: 0 6px;
+    text-align: center;
+    font-size: 16px;
+    font-weight: 600;
+  }
+  /* 隐藏原生数字输入框的上下箭头（手机上很难点准） */
+  .stepper input::-webkit-outer-spin-button,
+  .stepper input::-webkit-inner-spin-button{
+    -webkit-appearance: none;
+    margin: 0;
+  }
+  .stepper input[type="number"]{
+    -moz-appearance: textfield;
+    appearance: textfield;
+  }
+
+  /* 输入框右侧的“最大”按钮 */
+  .input-max input{
+    text-align: left;
+    padding: 0 13px;
+  }
+  .max-btn{
+    appearance: none;
+    height: 46px;
+    flex: none;
+    padding: 0 16px;
+    background: var(--field);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    color: var(--purple-light);
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    touch-action: manipulation;
+    transition: border-color .12s ease, color .12s ease;
+  }
+  .max-btn:hover{ border-color: var(--purple); color: var(--white); }
+
+  /* 输入框下方的错误提示 */
+  .field-error{
+    margin: 6px 0 0;
+    font-size: 13px;
+    color: var(--danger);
+  }
+  /* 输入超限时输入框变红 */
+  .input-error{
+    border-color: var(--danger) !important;
+    box-shadow: 0 0 0 3px rgba(239, 68, 68, .14) !important;
+  }
+
+  /* 表单 */
+  .field{ margin-top: 18px; }
+  .field label{
+    display: block;
+    font-size: 13px;
+    color: var(--muted);
+    margin-bottom: 6px;
+  }
+  .field input{
+    width: 100%;
+    background: var(--field);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    color: var(--white);
+    font-family: inherit;
+    font-size: 15px;
+    padding: 11px 13px;
+    outline: none;
+    transition: border-color .12s ease, box-shadow .12s ease;
+  }
+  .field input::placeholder{ color: #5f5c70; }
+  .field input:focus{
+    border-color: var(--purple);
+    box-shadow: 0 0 0 3px rgba(139, 92, 246, .16);
+  }
+
+  /* 估算结果块 */
+  .est{
+    margin: 16px 0 18px;
+    background: var(--field);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 6px 16px;
+  }
+  .est-row{
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 9px 0;
+    border-bottom: 1px dashed rgba(44, 42, 58, .9);
+    font-size: 13px;
+  }
+  .est-row:last-child{ border-bottom: 0; }
+  .est-row span{ color: var(--muted); }
+  .est-row strong{
+    font-size: 15px;
+    font-variant-numeric: tabular-nums;
+    text-align: right;
+  }
+  .grad-text{
+    background: var(--grad);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+
+  /* 邀请面板 */
+  .invite-block + .invite-block{ margin-top: 16px; }
+  .invite-block .label{
+    font-size: 13px;
+    color: var(--muted);
+    margin-bottom: 6px;
+  }
+  .copy-row{
+    display: flex;
+    gap: 8px;
+  }
+  .copy-row input{
+    flex: 1;
+    min-width: 0;
+    background: var(--field);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    color: var(--muted);
+    font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+    font-size: 13px;
+    padding: 9px 12px;
+    outline: none;
+  }
+  .code-chip{
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    min-width: 0;
+    background: var(--field);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 9px 12px;
+  }
+  .code-chip .btn{ min-height: 26px; }
+  .code-chip .btn svg{ display: block; }
+  .code-chip code{
+    font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+    font-size: 15px;
+    letter-spacing: 1.5px;
+    color: var(--purple-light);
+    min-width: 0;
+    width: 0;
+    flex: 1 1 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  /* 邀请链接：只读展示，过长时省略，复制按钮仍复制完整链接 */
+  /* 我的邀请人：与邀请码、邀请链接保持同一外观（容器内是输入框 + 小按钮） */
+  #bind-form{ padding: 6px 8px; min-height: 46px; }
+  #bind-form input{
+    flex: 1;
+    min-width: 0;
+    background: transparent;
+    border: 0;
+    outline: none;
+    padding: 4px;
+    color: var(--white);
+    font-size: 13px;
+  }
+  #bind-form input::placeholder{ color: var(--muted); }
+  /* 邀请链接：与邀请码同一外观，过长时省略，复制按钮仍复制完整链接 */
+  .link-code{
+    flex: 1 1 0;
+    width: 0;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: var(--purple-light);
+    font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+    font-size: 15px;
+    letter-spacing: 1.5px;
+  }
+  /* 已绑定邀请人的状态标签 */
+  .bind-badge{
+    font-size: 11px;
+    font-weight: 600;
+    padding: 2px 7px;
+    border-radius: 6px;
+    color: var(--purple-light);
+    background: rgba(139, 92, 246, .14);
+    border: 1px solid rgba(139, 92, 246, .4);
+    white-space: nowrap;
+  }
+  .invite-stats{
+    margin-top: 18px;
+    padding-top: 16px;
+    border-top: 1px solid var(--border);
+    display: grid;
+    gap: 10px;
+  }
+  .invite-stats .iv{
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    font-size: 13px;
+  }
+  .invite-stats .iv > span{ color: var(--muted); }
+  .invite-stats .iv strong{ font-variant-numeric: tabular-nums; }
+
+  /* ---------- ③ 奖励领取 ---------- */
+  .reward-main{
+    background: var(--field);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 16px 18px;
+    margin-bottom: 14px;
+  }
+  .reward-main .label{
+    font-size: 13px;
+    color: var(--muted);
+  }
+  /* 规则说明列表 */
+  .rules{
+    margin-top: 18px;
+    padding-top: 16px;
+    border-top: 1px solid var(--border);
+    display: grid;
+    gap: 10px;
+  }
+  .rule{
+    display: flex;
+    gap: 10px;
+    font-size: 13px;
+    line-height: 1.65;
+    color: var(--muted);
+  }
+  .rule-num{
+    flex: none;
+    width: 18px;
+    height: 18px;
+    margin-top: 1px;
+    border-radius: 6px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--purple-light);
+    background: rgba(139, 92, 246, .12);
+    border: 1px solid rgba(139, 92, 246, .35);
+  }
+  .rule strong{ color: var(--white); font-weight: 600; }
+  .reward-main .amount{
+    font-size: 30px;
+    font-weight: 700;
+    line-height: 1.3;
+    font-variant-numeric: tabular-nums;
+    background: var(--grad);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+  .reward-main .amount small{
+    font-size: 14px;
+    -webkit-text-fill-color: var(--muted);
+    color: var(--muted);
+    margin-left: 4px;
+  }
+  .reward-meta{
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    font-size: 13px;
+  }
+  .reward-meta span{ color: var(--muted); }
+  .reward-meta strong{ font-variant-numeric: tabular-nums; }
+  .reward-countdown{
+    font-style: normal;
+    font-variant-numeric: tabular-nums;
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.6px;
+    color: var(--purple-light);
+    background: rgba(139, 92, 246, 0.14);
+    border: 1px solid rgba(139, 92, 246, 0.38);
+    border-radius: 999px;
+    padding: 2px 10px;
+    line-height: 1.6;
+  }
+
+  /* ---------- ④ 宣传 ---------- */
+  .split-grid{
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+    margin-bottom: 18px;
+  }
+  .split-item{
+    background: var(--field);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 14px 16px;
+    text-align: center;
+  }
+  .split-item .pct{
+    font-size: 24px;
+    font-weight: 700;
+    line-height: 1.2;
+    font-variant-numeric: tabular-nums;
+  }
+  .split-item .txt{
+    font-size: 13px;
+    color: var(--muted);
+    margin-top: 2px;
+  }
+  .level-list{ display: grid; gap: 7px; }
+  .level-row{
+    display: grid;
+    grid-template-columns: 38px 1fr 40px;
+    align-items: center;
+    gap: 10px;
+    font-size: 13px;
+  }
+  .level-row .lv{ color: var(--muted); }
+  .level-row .lv-bar{
+    height: 6px;
+    border-radius: 999px;
+    background: var(--field);
+    overflow: hidden;
+  }
+  .level-row .lv-fill{
+    display: block;
+    height: 100%;
+    border-radius: 999px;
+    background: var(--grad);
+    opacity: .9;
+  }
+  .level-row .lv-pct{
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+  }
+  .slogan{
+    margin: 18px 0 0;
+    padding: 14px 16px;
+    border-radius: 12px;
+    border: 1px solid var(--border);
+    background: var(--field);
+    font-size: 13px;
+    color: var(--muted);
+  }
+  .slogan strong{ color: var(--white); }
+
+  /* ============================================================
+     4. 页脚
+     ============================================================ */
+  .footer{
+    max-width: 1120px;
+    margin: 24px auto 0;
+    padding: 24px;
+    border-top: 1px solid var(--border);
+  }
+  .footer-inner{ display: grid; gap: 16px; }
+
+  /* 页脚上半部分：左 Logo，右合约地址与链接 */
+  .footer-top{
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 24px;
+    flex-wrap: wrap;
+  }
+  .footer-brand{
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .footer-brand .logo{
+    width: 44px;
+    height: 44px;
+    display: block;
+    flex: none;
+  }
+  .footer-right{
+    display: grid;
+    gap: 10px;
+    justify-items: end;
+  }
+  .footer-right .footer-row{ justify-content: flex-end; }
+
+  .footer-row{
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+    font-size: 13px;
+    color: var(--muted);
+  }
+  .footer-row code{
+    font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+    font-size: 13px;
+    color: var(--white);
+    background: var(--field);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 4px 10px;
+    word-break: break-all;
+  }
+  /* 页脚合约地址：缩略显示 + 复制图标，收在一个胶囊里，避免换行 */
+  .footer-chip{ padding: 4px 6px 4px 10px; }
+  .footer-chip code{
+    width: auto;
+    flex: 0 0 auto;
+    background: transparent;
+    border: 0;
+    border-radius: 0;
+    padding: 0;
+    font-size: 13px;
+    letter-spacing: .5px;
+    word-break: normal;
+    white-space: nowrap;
+  }
+  /* 页脚链接行：拉开间距，方便点击 */
+  .footer-links{ gap: 24px; width: 100%; }
+  /* 版本号固定在最右侧（手机端也贴右） */
+  .footer-links .ver{ margin-left: auto; }
+  .footer-links a{ color: var(--muted); }
+  .footer-links a:hover{ color: var(--purple-light); }
+  /* 社交图标：推特 / 电报 */
+  .footer-links .social-link{
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 6px;   /* 扩大图标点击热区 */
+  }
+  .footer-links .social-link svg{ display: block; }
+  .footer-contact-label{ color: var(--muted); font-size: 13px; }
+
+  /* 合作伙伴：可跳转的 Logo 方块 */
+  .partners-grid{
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(84px, 1fr));
+    gap: 12px;
+    margin-top: 8px;
+  }
+  .partner-link{
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 52px;
+    height: 52px;
+    border-radius: 12px;
+    border: 1px solid var(--border);
+    background: var(--field);
+    color: var(--muted);
+    transition: color .15s ease, border-color .15s ease, transform .12s ease;
+  }
+  .partner-link:hover{
+    color: var(--purple-light);
+    border-color: var(--purple);
+    transform: translateY(-2px);
+  }
+  .partner-link svg{ display: block; }
+
+  /* 合作伙伴条目：图标在上、名称在下，整体居中 */
+  .partner-item{
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    width: auto;
+    padding: 14px 8px;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    background: var(--field);
+    color: var(--muted);
+    text-align: center;
+  }
+  .partner-item svg{ display: block; }
+  .partner-name{ font-size: 12px; line-height: 1.3; }
+
+  /* 语言切换：概述卡右上角的下拉按钮 */
+  .ov-top{
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 10px;
+  }
+  .lang-picker{ position: relative; flex: none; }
+  .lang-btn{
+    appearance: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    border: 1px solid rgba(139, 92, 246, .45);
+    background: rgba(139, 92, 246, .14);
+    color: var(--white);
+    font: inherit;
+    font-size: 12px;
+    font-weight: 600;
+    padding: 5px 10px;
+    border-radius: 8px;
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+  .lang-btn:hover{
+    border-color: var(--purple-light);
+    background: rgba(139, 92, 246, .22);
+  }
+  .lang-caret{ font-size: 10px; opacity: .75; }
+  .lang-menu{
+    position: absolute;
+    top: calc(100% + 6px);
+    right: 0;
+    z-index: 40;
+    min-width: 124px;
+    padding: 6px;
+    display: grid;
+    gap: 2px;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    background: var(--field);
+    box-shadow: 0 14px 32px rgba(0, 0, 0, .5);
+  }
+  .lang-menu[hidden]{ display: none; }
+  .lang-opt{
+    appearance: none;
+    background: transparent;
+    border: 0;
+    color: var(--muted);
+    font: inherit;
+    font-size: 13px;
+    text-align: left;
+    padding: 7px 9px;
+    border-radius: 7px;
+    cursor: pointer;
+  }
+  .lang-opt:hover{ background: rgba(255, 255, 255, .05); color: var(--white); }
+  .lang-opt.is-active{ color: var(--purple-light); }
+  .disclaimer{
+    margin: 0;
+    font-size: 12px;
+    color: #6f6c80;
+    max-width: 900px;
+  }
+  @media (min-width: 1100px){
+    .disclaimer{ margin-left: auto; margin-right: auto; text-align: center; }
+  }
+
+  /* ============================================================
+     5. 钱包选择弹层（只在检测到多个钱包时出现）
+     ============================================================ */
+  .modal{
+    position: fixed;
+    inset: 0;
+    z-index: 40;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+  }
+  .modal-mask{
+    position: absolute;
+    inset: 0;
+    background: rgba(4, 3, 8, .72);
+    backdrop-filter: blur(4px);
+  }
+  .modal-box{
+    position: relative;
+    width: 100%;
+    max-width: 380px;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 20px;
+    box-shadow: 0 24px 60px rgba(0, 0, 0, .55);
+  }
+  .modal-box--wide{
+    max-width: 560px;
+  }
+  .modal-box--sm{
+    max-width: 320px;
+    min-height: 200px;       /* 最小高度，避免短文案时太扁 */
+    display: flex;
+    flex-direction: column;
+  }
+  .modal-body{
+    flex: 1;
+    display: flex;
+    align-items: center;    /* 文案上下居中 */
+    justify-content: center;
+    padding: 20px 4px;      /* 上下内边距，别挤 */
+  }
+  .modal-body p{
+    margin: 0;
+    text-align: center;
+    line-height: 1.6;
+  }
+  .modal-foot{
+    margin-top: auto;
+  }
+  .modal-foot--center{
+    display: flex;
+    justify-content: center;
+  }
+  /* 确认弹窗：双按钮并排，长地址自动换行 */
+  .confirm-actions{ display: flex; gap: 10px; }
+  .confirm-actions .btn{ flex: 1; }
+  #confirm-message{ white-space: pre-line; word-break: break-all; }
+  /* BSC 认证弹窗：顶部/底部固定，中间内容区滚动 */
+  .agent-modal-box{
+    display: flex;
+    flex-direction: column;
+    min-height: min(440px, 86vh);   /* 整个对话框最小高度（矮屏自适应） */
+    max-height: 86vh;               /* 内容过多时中间区域滚动 */
+  }
+  .agent-modal-box .modal-head{
+    flex: none;
+    height: 46px;            /* 顶部固定高度 */
+    margin-bottom: 0;
+  }
+  .agent-modal-box .agent-auth-body{
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    padding: 16px 2px;       /* 内容区上下内边距 */
+  }
+  .agent-modal-foot{
+    flex: none;
+    min-height: 64px;        /* 底部固定高度 */
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    padding-top: 12px;
+    border-top: 1px solid var(--border);
+  }
+  .agent-modal-foot .modal-actions{ margin: 0; }
+  .modal-head{
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 14px;
+  }
+  .modal-head h3{ margin: 0; font-size: 18px; }
+  /* 仅钱包选择弹窗：标题相对整个弹窗居中，关闭按钮仍固定在右侧 */
+  .modal-head--centered{ position: relative; justify-content: center; }
+  .modal-head--centered h3{ text-align: center; }
+  .modal-head--centered .modal-close{ position: absolute; right: 0; top: 50%; transform: translateY(-50%); }
+  .modal-close{
+    appearance: none;
+    border: 0;
+    background: transparent;
+    color: var(--muted);
+    font-size: 22px;
+    line-height: 1;
+    cursor: pointer;
+    padding: 2px 6px;
+    border-radius: 8px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 32px;
+    height: 32px;
+  }
+  .modal-close:hover{ color: var(--white); background: var(--field); }
+  .wallet-list{ display: grid; gap: 8px; }
+  .wallet-item{
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    padding: 12px 14px;
+    background: var(--field);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    color: var(--white);
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 600;
+    text-align: left;
+    cursor: pointer;
+    transition: border-color .12s ease, background .12s ease;
+  }
+  .wallet-item:hover{ border-color: var(--purple); background: #232130; }
+  .wallet-item img{
+    width: 28px;
+    height: 28px;
+    border-radius: 8px;
+    object-fit: cover;
+    flex: none;
+  }
+  .wallet-fallback{
+    width: 28px;
+    height: 28px;
+    border-radius: 8px;
+    background: var(--grad);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 13px;
+    flex: none;
+  }
+  /* 钱包选项：名称 + 必选标签 + 说明 */
+  .wallet-meta{
+    display: block;
+    min-width: 0;
+  }
+  .wallet-name{
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .wallet-sub{
+    display: block;
+    margin-top: 2px;
+    font-size: 12px;
+    font-weight: 400;
+    color: var(--muted);
+  }
+  .wallet-tag{
+    font-size: 11px;
+    font-weight: 600;
+    padding: 2px 6px;
+    border-radius: 6px;
+    color: var(--purple-light);
+    background: rgba(139, 92, 246, .16);
+    border: 1px solid rgba(139, 92, 246, .4);
+  }
+  .wallet-empty{
+    margin: 4px 0 0;
+    font-size: 12px;
+    color: var(--muted);
+  }
+
+  /* Agent 授权弹层 */
+  .agent-auth-body{
+    display: flex;
+    gap: 20px;
+    align-items: flex-start;
+  }
+  /* 弹窗内容区统一样式：纵向排列，块之间统一 14px 间距 */
+  .agent-auth-main{
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .agent-auth-main > *{ margin: 0; }
+  /* ① 步骤的内容容器，与内容区保持相同块间距 */
+  #agent-step-one{
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  #agent-step-one > *{ margin: 0; }
+  .agent-auth-main p{
+    font-size: 13px;
+    line-height: 1.7;
+    color: var(--muted);        /* 正文统一灰色 */
+  }
+  /* 关键值（地址、强调项）高亮为白色 */
+  .agent-auth-main strong,
+  .agent-addr-row code{ color: var(--white); }
+  /* 输入框下方的红字提示不受正文灰色影响 */
+  .agent-auth-main .field-error{ color: var(--danger); }
+  /* 验证结果等提示内容用红色显示 */
+  /* 验证结果：过程/成功用紫色高亮，出错时加 .is-error 变红 */
+  #agent-verify-result, #pass-claim-hint{ color: var(--purple-light); }
+  #agent-verify-result.is-error{ color: var(--danger); }
+  /* 有效期提示：过期时红色 */
+  #pass-expiry.is-warn{ color: var(--danger); }
+  /* 空占位段落不占高度、不产生间距 */
+  .agent-auth-main p:empty{ display: none; }
+  .agent-desc{
+    font-size: 13px;
+    color: var(--muted);
+    line-height: 1.7;
+  }
+  /* 转账面板内部的块间距同样统一 */
+  #pass-payment-panel{
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  #pass-payment-panel > *{ margin: 0; }
+  .modal-actions{
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+  }
+
+  /* 刷新链上状态按钮：用背景色反馈刷新过程与结果 */
+  #btn-refresh-pass.is-refreshing{
+    background: rgba(139, 92, 246, .18);
+    border-color: var(--purple);
+    color: var(--purple-light);
+    cursor: progress;
+  }
+  #btn-refresh-pass.is-refresh-ok{
+    background: rgba(34, 197, 94, .16);
+    border-color: #22c55e;
+    color: #22c55e;
+  }
+  #btn-refresh-pass.is-refresh-error{
+    background: rgba(239, 68, 68, .14);
+    border-color: var(--danger);
+    color: #f87171;
+  }
+
+  /* ============================================================
+     6. 弹窗：友情提示等复用 modal 组件
+     ============================================================ */
+
+  /* 轻提示：底部浮层，自动消失，不打断操作 */
+  .lite-toast{
+    position: fixed;
+    left: 50%;
+    bottom: 28px;
+    transform: translate(-50%, 12px);
+    z-index: 90;
+    max-width: min(92vw, 420px);
+    padding: 10px 18px;
+    border-radius: 10px;
+    background: rgba(20, 19, 26, .96);
+    border: 1px solid var(--border);
+    color: var(--white);
+    font-size: 14px;
+    line-height: 1.5;
+    text-align: center;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, .35);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity .18s ease, transform .18s ease;
+  }
+  .lite-toast.is-show{ opacity: 1; transform: translate(-50%, 0); }
+
+  /* 电脑端概述卡：收紧左侧文字的纵向节奏，同时降低图片撑卡高度 */
+  @media (min-width: 881px){
+    .overview{ padding-top: 20px; padding-bottom: 20px; align-items: stretch; column-gap: 44px; }
+    .overview > div:first-child{ display: flex; flex-direction: column; min-width: 0; }
+    .overview-visual{ height: 300px; }
+    .overview .ov-top{ width: 100%; margin-bottom: 6px; }
+    .overview h1{ margin: 8px 0 4px; line-height: 1.15; }
+    .overview .subtitle{ margin-bottom: 0; line-height: 1.5; }
+    /* 说明段落在副标题与底部标签之间垂直居中，并适当增加行距 */
+    .overview .desc{ margin: auto 0; line-height: 1.9; }
+    /* 第一行到“造”为止；JS 以该行实际宽度作为整段文字的右边界 */
+    .overview .desc{ max-width: 100%; }
+    .overview .overview-lead{ display: inline-block; white-space: nowrap; }
+    .overview .overview-tail{ display: block; }
+    .overview .tags{ width: 100%; margin-top: 0; }
+    .overview .tags span{ line-height: 1.4; }
+  }
+
+  /* ============================================================
+     7. 响应式（窄屏改为单列）
+     ============================================================ */
+  @media (max-width: 880px){
+    .overview{ grid-template-columns: 1fr; gap: 20px; }
+    /* 窄屏图片由脚本移到副标题与项目说明之间，并保留下方间距 */
+    .overview-visual{ margin-bottom: 20px; }
+    .mint-grid{ grid-template-columns: 1fr; }
+    .mint-left{ padding-right: 0; }
+    .mint-right{
+      padding-left: 0;
+      padding-top: 22px;
+      margin-top: 22px;
+      border-left: 0;
+      border-top: 1px solid var(--border);
+    }
+    .grid-2{ grid-template-columns: 1fr; }
+    /* 页脚改为上下排列，链接靠左；整行铺满，版本号才能贴到最右 */
+    .footer-top{ flex-direction: column; gap: 18px; }
+    .footer-right{ width: 100%; justify-items: stretch; }
+    .footer-right .footer-row{ justify-content: flex-start; }
+  }
+  @media (max-width: 560px){
+    .wrap{ padding: 20px 16px 8px; }
+    .topbar-inner{ padding: 10px 16px; gap: 10px; }
+    .card{ padding: 18px; }
+    .overview h1{ font-size: 26px; }
+    .overview-visual{ height: 240px; }
+    /* 窄屏缩小轨道环，避免只剩碎片弧线 */
+    .ov-ring--1{ width: 210px; height: 210px; }
+    .ov-ring--2{ width: 290px; height: 290px; }
+    .ov-orbit{
+      width: 290px;
+      height: 290px;
+      margin: -145px 0 0 -145px;
+    }
+    .ov-orbit--2{
+      width: 210px;
+      height: 210px;
+      margin: -105px 0 0 -105px;
+    }
+    .ov-ticks{
+      width: 210px;
+      height: 210px;
+      margin: -105px 0 0 -105px;
+      -webkit-mask-image: radial-gradient(circle, transparent 0 98px, #000 98px 105px, transparent 105px);
+      mask-image: radial-gradient(circle, transparent 0 98px, #000 98px 105px, transparent 105px);
+    }
+    .ov-halo{
+      width: 190px;
+      height: 190px;
+      margin: -95px 0 0 -95px;
+    }
+    .ov-side{ height: 100px; margin-top: -50px; }
+    .ov-side--l{ left: 14px; }
+    .ov-side--r{ right: 14px; }
+    .ov-marquee{ font-size: 10px; }
+    .footer{ padding: 20px 16px; }
+    /* 窄屏收紧顶部栏，保证“Logo | 地址 + 断开”仍在同一行 */
+    .brand{ gap: 8px; }
+    .brand .logo{ width: 36px; height: 36px; }
+    .brand-text strong{ font-size: 15px; }
+    .wallet-area{ gap: 6px; }
+    .agent-badge{ display: none; }   /* 窄屏隐藏授权徽章，避免挤掉地址 */
+    .wallet-addr{ font-size: 12px; padding: 5px 9px; }
+
+    /* Agent 授权弹层：二维码在上，说明在下 */
+    .agent-auth-body{
+      flex-direction: column;
+      align-items: center;
+    }
+    .agent-auth-main{ width: 100%; }
+    .modal-actions{ justify-content: stretch; }
+    .modal-actions .btn{ flex: 1; }
+    .wallet-area .btn{ padding: 7px 11px; font-size: 13px; }
+  }
+  @media (max-width: 400px){
+    .brand-text strong{ font-size: 14px; }
+    /* 收紧地址、断开按钮与菜单按钮之间的间距，避免地址变长后挤压头部 */
+    .topbar-inner{ gap: 6px; }
+    .wallet-area{ gap: 3px; }
+    .wallet-addr{ font-size: 11px; padding: 4px 7px; }
+    .wallet-area .btn{ padding: 6px 7px; font-size: 12px; }
+    .quick-nav-toggle{ padding: 8px 12px; }
+    /* 品牌名改为上下两行并居中：ANT / Agent，给地址和按钮腾出宽度 */
+    .brand-word{ display: block; text-align: center; }
+    /* 超窄屏：邀请人输入行放不下时自动换行，避免把页面撑宽 */
+    .card{ min-width: 0; }
+    #bind-form{ flex-wrap: wrap; }
+  }
+  @media (max-width: 340px){
+    .brand-text{ display: none; }
+  }
+</style>
+</head>
+<body>
+
+  <!-- ================= 顶部栏：Logo + 钱包状态 ================= -->
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <!-- Logo（方案 A）：紫→蓝渐变方块 + 白色 A 字形 + ANT 节点 -->
+        <svg class="logo" viewBox="0 0 80 80" width="76" height="76" aria-label="ANT Agent Logo">
+          <defs>
+            <linearGradient id="ga" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0" stop-color="#8b5cf6"/>
+              <stop offset="1" stop-color="#3b82f6"/>
+            </linearGradient>
+          </defs>
+          <rect x="4" y="4" width="72" height="72" rx="18" fill="url(#ga)"/>
+          <path d="M24 58 L40 20 L56 58" fill="none" stroke="#fff" stroke-width="6"
+                stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M31 45 H49" fill="none" stroke="#08070c" stroke-width="6" stroke-linecap="round"/>
+          <circle cx="40" cy="45" r="4" fill="#fff"/>
+        </svg>
+        <div class="brand-text">
+          <strong><span class="brand-word">ANT</span> <span class="brand-word">AGENT</span></strong>
+        </div>
+      </div>
+
+      <!-- 右侧：未连接只显示连接按钮；已连接显示“断开链接 + 缩略地址” -->
+      <div class="wallet-area">
+        <span id="agent-badge" class="agent-badge" hidden>身份 NFT 已持有</span>
+        <button id="btn-connect" class="btn btn-primary">连接钱包</button>
+        <button id="btn-disconnect" class="btn btn-ghost" hidden>断开链接</button>
+        <span id="wallet-addr" class="wallet-addr" hidden>—</span>
+      </div>
+      <div class="quick-nav" id="quick-nav">
+        <button class="btn btn-ghost quick-nav-toggle" id="nav-toggle" type="button"
+                aria-haspopup="true" aria-expanded="false" aria-controls="nav-menu" aria-label="导航">
+          <span aria-hidden="true">☰</span>
+        </button>
+        <div class="quick-nav-menu" id="nav-menu" hidden>
+          <button class="quick-nav-item" type="button" data-nav="home">首页</button>
+          <button class="quick-nav-item" type="button" data-nav="invite">邀请</button>
+          <button class="quick-nav-item" type="button" data-nav="mint">铸造</button>
+          <button class="quick-nav-item" type="button" data-nav="refund">退款</button>
+          <button class="quick-nav-item" type="button" data-nav="rewards">领取奖励</button>
+          <button class="quick-nav-item is-unverified" type="button" data-nav="agent">BSC 未验证</button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="wrap">
+
+    <!-- ================= ① 项目概述 ================= -->
+    <section class="card overview" id="overview">
+      <div>
+        <!-- 窄屏：链徽章在左，语言切换在右；电脑端语言按钮由脚本移入顶部导航末尾 -->
+        <div class="ov-top">
+          <a class="badge badge-link" id="status-badge"
+             href="https://bscscan.com/address/0x46eCBEB94A6Af62eD82464b15fe60a7a0451e0A1"
+             target="_blank" rel="noopener" title="在 BscScan 查看">BNB Chain</a>
+          <div id="lang-original-slot">
+          <div class="lang-picker" id="lang-picker">
+            <button class="lang-btn" id="lang-toggle" type="button"
+                    aria-haspopup="true" aria-expanded="false" aria-label="Language">
+              <span id="lang-label">简体中文</span><span class="lang-caret">▾</span>
+            </button>
+            <div class="lang-menu" id="lang-menu" hidden>
+              <button class="lang-opt" type="button" data-lang="en">English</button>
+              <button class="lang-opt" type="button" data-lang="ja">日本語</button>
+              <button class="lang-opt" type="button" data-lang="ko">한국어</button>
+              <button class="lang-opt" type="button" data-lang="zh-CN">简体中文</button>
+              <button class="lang-opt" type="button" data-lang="zh-TW">繁體中文</button>
+            </div>
+          </div>
+          </div>
+        </div>
+        <h1>ANT Agent</h1>
+        <p class="subtitle">AI 智能体共建社区 · Binance ID 验证</p>
+        <p class="desc" id="overview-desc"><span class="overview-lead">ANT 是面向 AI 智能体协作网络发行的社区代币，曲线铸造公平发射，自由进出抢先铸造</span>
+          <span class="overview-tail">Binance ID 验证确保每个参与者都是经过审核，防止机器人和垃圾交易。 5000 份抢完即发射，上线3%交易税持续回馈持币者与分享者。</span>
+        </p>
+        <div class="tags">
+          <span>AI 引领</span>
+          <span>曲线铸造</span>
+          <span>链上奖励</span>
+        </div>
+      </div>
+
+      <!-- 右侧主视觉：Logo 图 + 背景光晕/轨道/光点等装饰 -->
+      <div class="overview-visual">
+        <span class="ov-beam"></span>
+        <span class="ov-dots"></span>
+        <span class="ov-ring ov-ring--1"></span>
+        <span class="ov-ticks"></span>
+        <span class="ov-ring ov-ring--2"></span>
+        <span class="ov-orbit"></span>
+        <span class="ov-orbit ov-orbit--2"></span>
+        <span class="ov-halo"></span>
+        <span class="ov-plus ov-plus--1"></span>
+        <span class="ov-plus ov-plus--2"></span>
+        <span class="ov-plus ov-plus--3"></span>
+        <span class="ov-corner ov-corner--tl"></span>
+        <span class="ov-corner ov-corner--tr"></span>
+        <span class="ov-corner ov-corner--bl"></span>
+        <span class="ov-corner ov-corner--br"></span>
+        <span class="ov-scan"></span>
+        <span class="ov-side ov-side--l"></span>
+        <span class="ov-side ov-side--r"></span>
+        <span class="ov-marquee"><span>AI 智能体 · 铸造曲线 · Binance ID 验证 · 上线即流动性 · 链上8代奖励 · 持币奖励 ·AI 智能体 · 铸造曲线 · Binance ID 验证 · 上线即流动性 · 链上8代奖励 · 持币奖励</span></span>
+        <img src="images/ANT%20Agent.png" alt="ANT Agent 主视觉" />
+      </div>
+    </section>
+
+    <!-- ================= ② 铸造 / 退款 + 邀请 ================= -->
+    <section class="card" id="card-mint">
+      <div class="mint-grid">
+
+        <!-- 左侧：tab 切换 + 进度 + 表单 -->
+        <div class="mint-left">
+          <div class="tabs" role="tablist" aria-label="铸造或退款">
+            <button class="tab is-active" data-tab="mint" role="tab" aria-selected="true">铸造</button>
+            <button class="tab" data-tab="burn" role="tab" aria-selected="false">退款</button>
+          </div>
+
+          <!-- 上线进度条 -->
+          <div class="progress-head">
+            <span>发射进度</span>
+            <strong id="progress-label">—</strong>
+          </div>
+          <div class="progress">
+            <div class="progress-fill" id="progress-fill"></div>
+          </div>
+
+          <!-- 铸造面板 -->
+          <div id="panel-mint">
+            <div class="field">
+              <label for="mint-shares">铸造 ANT（每份 0.02 BNB）</label>
+              <div class="stepper">
+                <button type="button" class="step-btn" id="mint-minus" aria-label="减少份数">−</button>
+                <input id="mint-shares" type="number" min="1" step="1" value="1"
+                       inputmode="numeric" autocomplete="off" />
+                <button type="button" class="step-btn" id="mint-plus" aria-label="增加份数">+</button>
+              </div>
+              <p class="field-error" id="mint-error" hidden></p>
+            </div>
+
+            <!-- 主要铸造参数：费用 → 预计获得 → 单价 -->
+            <div class="est">
+              <div class="est-row">
+                <span>铸造费用</span>
+                <strong id="mint-cost">—</strong>
+              </div>
+              <div class="est-row">
+                <span>BNB余额</span>
+                <strong id="wallet-bnb">—</strong>
+              </div>
+              <div class="est-row">
+                <span>预计获得</span>
+                <strong class="grad-text" id="mint-out">—</strong>
+              </div>
+              <div class="est-row">
+                <span>ANT价格</span>
+                <strong id="price-label">—</strong>
+              </div>
+              <div class="est-row">
+                <span>铸造数量</span>
+                <strong><span id="my-minted">—</span> / <span id="mint-quota">—</span> 份</strong>
+              </div>
+            </div>
+
+            <button id="btn-mint" class="btn btn-primary btn-block">确认铸造</button>
+
+          </div>
+
+          <!-- 销毁面板 -->
+          <div id="panel-burn" hidden>
+            <div class="field">
+              <label for="burn-kong">退款 ANT</label>
+              <div class="stepper input-max">
+                <input id="burn-kong" type="number" min="0" step="1"
+                       placeholder="输入要退款的 ANT 数量" inputmode="decimal" autocomplete="off" />
+                <button type="button" class="max-btn" id="burn-max">最大</button>
+              </div>
+              <p class="field-error" id="burn-error" hidden></p>
+            </div>
+
+            <div class="est">
+              <div class="est-row">
+                <span>ANT余额</span>
+                <strong id="burn-balance">—</strong>
+              </div>
+              <div class="est-row">
+                <span>BNB余额</span>
+                <strong id="burn-bnb">—</strong>
+              </div>
+              <div class="est-row">
+                <span>ANT 价格</span>
+                <strong id="burn-price">—</strong>
+              </div>
+              <div class="est-row">
+                <span>退款所得</span>
+                <strong class="grad-text" id="burn-refund">—</strong>
+              </div>
+              <div class="est-row">
+                <span>手续费</span>
+                <strong id="burn-fee">—</strong>
+              </div>
+            </div>
+
+            <button id="btn-burn" class="btn btn-danger btn-block">确认退款</button>
+          </div>
+        </div>
+
+        <!-- 右侧：邀请共建 -->
+        <div class="mint-right" id="card-invite">
+          <h2 class="card-title"><span class="dot"></span>邀请共建</h2>
+          <p class="card-desc">绑定关系且完成首次铸造，邀请人额度 +1，上限 20 份。</p>
+
+          <!-- 绑定邀请人：填写邀请人钱包地址，绑定后不可修改 -->
+          <div class="invite-block" id="bind-zone">
+            <div class="label">我的邀请人</div>
+            <div class="code-chip" id="bind-form">
+              <input id="bind-code" type="text" placeholder="填写邀请人钱包地址（0x…）" autocomplete="off" />
+              <button id="btn-bind" class="btn btn-primary btn-xs" type="button">绑定</button>
+            </div>
+            <p class="field-error" id="bind-error" hidden></p>
+            <p class="hint" id="bind-hint" hidden></p>
+          </div>
+
+          <div class="invite-block" id="bound-zone" hidden>
+            <div class="label">我的邀请人</div>
+            <div class="code-chip">
+              <code id="bound-code">—</code>
+              <span class="bind-badge" id="bind-badge">待铸造生效</span>
+            </div>
+          </div>
+
+          <div class="invite-block">
+            <div class="label">我的邀请码</div>
+            <div class="code-chip">
+              <code id="invite-code">—</code>
+              <button class="btn btn-ghost btn-xs" data-copy="" aria-label="复制"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg></button>
+            </div>
+          </div>
+
+          <div class="invite-block">
+            <div class="label">邀请链接</div>
+            <div class="code-chip">
+              <code id="invite-link" class="link-code">—</code>
+              <button id="btn-copy-invite" class="btn btn-ghost btn-xs"
+                      data-copy=""
+                      aria-label="复制"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg></button>
+            </div>
+          </div>
+
+          <div class="invite-stats">
+            <div class="iv">
+              <span>铸造上限</span>
+              <strong id="mint-limit">—</strong>
+            </div>
+            <div class="iv">
+              <span>邀请人数</span>
+              <strong id="invited-count">—</strong>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- ================= ③ 持币奖励 + ④ 宣传 ================= -->
+    <div class="grid-2">
+
+      <section class="card" id="card-rewards">
+        <h2 class="card-title"><span class="dot"></span>持币奖励</h2>
+        <p class="card-desc">按持仓权重分配给达标者。</p>
+
+        <div class="reward-main">
+          <div class="label">待领取</div>
+          <div class="amount"><span id="my-reward">—</span><small>ANT</small></div>
+        </div>
+
+        <div class="reward-meta">
+          <span>待分配</span>
+          <em class="reward-countdown" id="reward-countdown">00:00:00</em>
+          <strong id="reward-pending">—</strong>
+        </div>
+
+        <div style="margin-top:16px;">
+          <button id="btn-claim" class="btn btn-primary btn-block">领取奖励</button>
+        </div>
+        <!-- 规则说明：大屏时填充卡片下方空白 -->
+        <div class="rules">
+          <div class="rule"><span class="rule-num">1</span><span>买卖交易税 <strong>3%</strong>，仅限资金池。</span></div>
+          <div class="rule"><span class="rule-num">2</span><span>奖励执行：满 <strong>100</strong> 万 ANT 或 <strong>24</strong> 小时分配一次。</span></div>
+          <div class="rule"><span class="rule-num">3</span><span>最低持币：<strong>100</strong> 万 ANT，无须质押，未领取奖励持续累计，随时可领。</span></div>
+          <div class="rule"><span class="rule-num">4</span><span>邀请方式：上线交易之前，通过邀请铸造锁定关系；上线后向被邀请人发送 <strong>0.01 ANT</strong> 建立邀请关系。</span></div>
+          <div class="rule"><span class="rule-num">5</span><span>邀请奖励：被邀请人与资金池发生交易则邀请人即可获得奖励。</span></div>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2 class="card-title"><span class="dot"></span>交易税分配</h2>
+        <p class="card-desc">买卖交易收取 3% ANT</p>
+
+        <div class="split-grid">
+          <div class="split-item">
+            <div class="pct grad-text">20%</div>
+            <div class="txt">物理销毁</div>
+          </div>
+          <div class="split-item">
+            <div class="pct grad-text">40%</div>
+            <div class="txt">持币奖励</div>
+          </div>
+          <div class="split-item">
+            <div class="pct grad-text">40%</div>
+            <div class="txt">邀请奖励</div>
+          </div>
+        </div>
+
+        <div class="level-list">
+          <div class="level-row"><span class="lv">L1</span><span class="lv-bar"><i class="lv-fill" style="width:100%"></i></span><span class="lv-pct">35%</span></div>
+          <div class="level-row"><span class="lv">L2</span><span class="lv-bar"><i class="lv-fill" style="width:57.1%"></i></span><span class="lv-pct">20%</span></div>
+          <div class="level-row"><span class="lv">L3</span><span class="lv-bar"><i class="lv-fill" style="width:34.3%"></i></span><span class="lv-pct">12%</span></div>
+          <div class="level-row"><span class="lv">L4</span><span class="lv-bar"><i class="lv-fill" style="width:28.6%"></i></span><span class="lv-pct">10%</span></div>
+          <div class="level-row"><span class="lv">L5</span><span class="lv-bar"><i class="lv-fill" style="width:22.9%"></i></span><span class="lv-pct">8%</span></div>
+          <div class="level-row"><span class="lv">L6</span><span class="lv-bar"><i class="lv-fill" style="width:17.1%"></i></span><span class="lv-pct">6%</span></div>
+          <div class="level-row"><span class="lv">L7</span><span class="lv-bar"><i class="lv-fill" style="width:14.3%"></i></span><span class="lv-pct">5%</span></div>
+          <div class="level-row"><span class="lv">L8</span><span class="lv-bar"><i class="lv-fill" style="width:11.4%"></i></span><span class="lv-pct">4%</span></div>
+        </div>
+
+        <p class="slogan">
+          <strong>共建 · 共享 · 共生长</strong><br />
+          你做出的每一份努力，都会成为社区网络中持续生长的一环。
+        </p>
+      </section>
+
+    </div>
+
+    <!-- ================= 合作伙伴 ================= -->
+    <section class="card">
+      <h2 class="card-title"><span class="dot"></span>合作伙伴</h2>
+      <div class="partners-grid">
+        <div class="partner-item" title="BNB Chain">
+          <svg viewBox="0 0 24 24" width="36" height="36" fill="#F3BA2F" aria-hidden="true">
+            <rect x="9" y="9" width="6" height="6" transform="rotate(45 12 12)"/>
+            <rect x="9" y="1.5" width="6" height="6" transform="rotate(45 12 4.5)"/>
+            <rect x="9" y="16.5" width="6" height="6" transform="rotate(45 12 19.5)"/>
+            <rect x="1.5" y="9" width="6" height="6" transform="rotate(45 4.5 12)"/>
+            <rect x="16.5" y="9" width="6" height="6" transform="rotate(45 19.5 12)"/>
+          </svg>
+          <span class="partner-name">BNB Chain</span>
+        </div>
+        <div class="partner-item" title="TokenPocket">
+          <svg viewBox="0 0 40 40" width="36" height="36" aria-hidden="true">
+            <rect width="40" height="40" rx="10" fill="#2980FE"/>
+            <text x="20" y="26.5" text-anchor="middle"
+                  font-family="Arial, Helvetica, sans-serif" font-size="16" font-weight="700" fill="#ffffff">TP</text>
+          </svg>
+          <span class="partner-name">TokenPocket</span>
+        </div>
+        <div class="partner-item" title="Binance Wallet">
+          <svg viewBox="0 0 40 40" width="36" height="36" aria-hidden="true">
+            <rect width="40" height="40" rx="10" fill="#F0B90B"/>
+            <g fill="#1E2329" transform="translate(8 8)">
+              <rect x="9" y="9" width="6" height="6" transform="rotate(45 12 12)"/>
+              <rect x="9" y="1.5" width="6" height="6" transform="rotate(45 12 4.5)"/>
+              <rect x="9" y="16.5" width="6" height="6" transform="rotate(45 12 19.5)"/>
+              <rect x="1.5" y="9" width="6" height="6" transform="rotate(45 4.5 12)"/>
+              <rect x="16.5" y="9" width="6" height="6" transform="rotate(45 19.5 12)"/>
+            </g>
+          </svg>
+          <span class="partner-name">Binance Wallet</span>
+        </div>
+        <div class="partner-item" title="OKX Wallet">
+          <svg viewBox="0 0 40 40" width="36" height="36" aria-hidden="true">
+            <rect width="40" height="40" rx="10" fill="#121212"/>
+            <g fill="#ffffff">
+              <rect x="8" y="8" width="7" height="7"/>
+              <rect x="25" y="8" width="7" height="7"/>
+              <rect x="16.5" y="16.5" width="7" height="7"/>
+              <rect x="8" y="25" width="7" height="7"/>
+              <rect x="25" y="25" width="7" height="7"/>
+            </g>
+          </svg>
+          <span class="partner-name">OKX Wallet</span>
+        </div>
+        <div class="partner-item" title="Agentic Wallet">
+          <svg viewBox="0 0 40 40" width="36" height="36" aria-hidden="true">
+            <defs>
+              <linearGradient id="agenticGrad" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0" stop-color="#8b5cf6"/>
+                <stop offset="1" stop-color="#3b82f6"/>
+              </linearGradient>
+            </defs>
+            <rect width="40" height="40" rx="10" fill="url(#agenticGrad)"/>
+            <g stroke="#ffffff" stroke-width="1.6" opacity=".85">
+              <line x1="20" y1="20" x2="12" y2="12"/>
+              <line x1="20" y1="20" x2="28" y2="12"/>
+              <line x1="20" y1="20" x2="12" y2="28"/>
+              <line x1="20" y1="20" x2="28" y2="28"/>
+            </g>
+            <g fill="#ffffff">
+              <circle cx="20" cy="20" r="4"/>
+              <circle cx="12" cy="12" r="2.4"/>
+              <circle cx="28" cy="12" r="2.4"/>
+              <circle cx="12" cy="28" r="2.4"/>
+              <circle cx="28" cy="28" r="2.4"/>
+            </g>
+          </svg>
+          <span class="partner-name">Agentic Wallet</span>
+        </div>
+        <div class="partner-item" title="Agent ID">
+          <svg viewBox="0 0 40 40" width="36" height="36" aria-hidden="true">
+            <rect width="40" height="40" rx="10" fill="#F0B90B"/>
+            <rect x="9" y="9" width="22" height="22" rx="6" fill="#1E2329"/>
+            <text x="20" y="26.5" text-anchor="middle"
+                  font-family="Arial, Helvetica, sans-serif" font-size="13" font-weight="700" fill="#F0B90B">ID</text>
+          </svg>
+          <span class="partner-name">Agent ID</span>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ================= 页脚 ================= -->
+  <footer class="footer">
+    <div class="footer-inner">
+
+      <!-- 左侧 Logo，右侧合约地址与各链接 -->
+      <div class="footer-top">
+        <div class="footer-brand">
+          <svg class="logo" viewBox="0 0 80 80" width="76" height="76" aria-label="ANT Agent Logo">
+            <defs>
+              <linearGradient id="gf" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0" stop-color="#8b5cf6"/>
+                <stop offset="1" stop-color="#3b82f6"/>
+              </linearGradient>
+            </defs>
+            <rect x="4" y="4" width="72" height="72" rx="18" fill="url(#gf)"/>
+            <path d="M24 58 L40 20 L56 58" fill="none" stroke="#fff" stroke-width="6"
+                  stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M31 45 H49" fill="none" stroke="#08070c" stroke-width="6" stroke-linecap="round"/>
+            <circle cx="40" cy="45" r="4" fill="#fff"/>
+          </svg>
+          <div class="brand-text">
+            <strong>ANT Agent</strong>
+            <span>AI 智能体共建社区</span>
+          </div>
+        </div>
+
+        <div class="footer-right">
+          <!-- 第一行：合约地址 -->
+          <div class="footer-row">
+            <span>合约地址</span>
+            <span class="code-chip footer-chip">
+              <code id="contract-addr">0x46eC…51e0A1</code>
+              <button class="btn btn-ghost btn-xs"
+                      data-copy="0x46eCBEB94A6Af62eD82464b15fe60a7a0451e0A1"
+                      aria-label="复制"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg></button>
+            </span>
+          </div>
+
+          <!-- 第二行：社交链接 -->
+          <div class="footer-row footer-links">
+            <span class="footer-contact-label">联系我们：</span>
+            <a href="https://x.com" target="_blank" rel="noopener" aria-label="推特 X" title="推特 X" class="social-link">
+              <svg viewBox="0 0 24 24" width="17" height="17" fill="currentColor" aria-hidden="true">
+                <path d="M17.53 3H20.5l-6.49 7.41L21.5 21h-5.98l-4.68-6.12L5.5 21H2.53l6.94-7.93L2.5 3h6.13l4.23 5.59L17.53 3zm-1.05 16.2h1.65L7.6 4.7H5.83l10.65 14.5z"/>
+              </svg>
+            </a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </footer>
+
+  <!-- ================= 钱包选择弹层（点击“连接钱包”始终弹出） ================= -->
+  <div class="modal" id="wallet-modal" hidden>
+    <div class="modal-mask" data-close-modal></div>
+    <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="wallet-modal-title">
+      <div class="modal-head modal-head--centered">
+        <h3 id="wallet-modal-title">选择钱包</h3>
+        <button class="modal-close" type="button" data-close-modal aria-label="关闭">×</button>
+      </div>
+      <div class="wallet-list" id="wallet-list"></div>
+    </div>
+  </div>
+
+  <!-- ================= Agent 身份绑定与 Soulbound NFT 向导 ================= -->
+  <div class="modal" id="agent-modal" hidden>
+    <div class="modal-mask" data-close-agent></div>
+    <div class="modal-box modal-box--wide agent-modal-box" role="dialog" aria-modal="true" aria-labelledby="agent-modal-title">
+      <div class="modal-head modal-head--centered">
+        <h3 id="agent-modal-title">BSC 认证</h3>
+        <button class="modal-close" type="button" data-close-agent aria-label="关闭">×</button>
+      </div>
+      <div class="agent-auth-body">
+        <div class="agent-auth-main">
+          <div id="agent-step-one">
+            <p class="agent-status agent-addr-row">待验证地址：<code id="pass-wallet-addr">—</code></p>
+            <div class="field">
+              <label for="agent-addr-input">Agent ID 验证</label>
+              <input id="agent-addr-input" type="text" placeholder="请输入 binance agent wallet 地址" autocomplete="off" spellcheck="false" />
+              <p class="field-error" id="agent-addr-error" hidden></p>
+            </div>
+          </div>
+          <p class="agent-status" id="agent-verify-result"></p>
+          <p class="agent-status" id="pass-security-note">安全风险：<br>这是最安全的身份验证方式，不会保留您的 AI Agent 会话，对您的 Agentic wallet 不会造成威胁，无需打开开发者模式，不会控制您的钱包，资产安全是我们共同的目标。</p>
+
+          <div id="pass-payment-panel" hidden>
+            <div class="field">
+              <label>合约地址</label>
+              <div class="code-chip">
+                <code id="pass-contract-address">—</code>
+                <button class="btn btn-ghost btn-xs" id="btn-copy-pass-address" type="button" aria-label="复制"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg></button>
+              </div>
+            </div>
+            <div class="field">
+              <label>转账金额（BNB）</label>
+              <div class="code-chip">
+                <code id="pass-payment-amount">—</code>
+                <button class="btn btn-ghost btn-xs" id="btn-copy-pass-amount" type="button" aria-label="复制"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg></button>
+              </div>
+            </div>
+            <p class="agent-status" id="pass-claim-hint" hidden>验证成功，请确认授权。</p>
+            <p class="hint" id="pass-expiry"></p>
+            <p class="hint">特别提醒：<br>请务必使用填写的 Binance Agentic Wallet 完成转账，且转账金额必须一致，验证结束后所转 BNB 将原路退回，无资金风险。</p>
+          </div>
+        </div>
+      </div>
+      <div class="agent-modal-foot">
+        <div class="modal-actions" id="pass-declare-actions">
+          <button class="btn btn-primary" type="button" id="btn-claim-pass" hidden>确认授权</button>
+          <button class="btn btn-ghost" type="button" id="btn-refresh-pass">刷新链上状态</button>
+          <button class="btn btn-primary" type="button" id="btn-agent-confirm">下一步</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 轻提示：过程/成功信息用，自动消失，不打断操作 -->
+  <div class="lite-toast" id="lite-toast" role="status" aria-live="polite"></div>
+
+  <!-- 友情提示：居中弹窗，用户点「确认」关闭，无自动消失 -->
+  <div class="modal" id="toast-modal" hidden>
+    <div class="modal-mask" data-close-modal></div>
+    <div class="modal-box modal-box--sm" role="dialog" aria-modal="true">
+      <div class="modal-head modal-head--centered">
+        <h3>友情提示</h3>
+      </div>
+      <div class="modal-body">
+        <p id="toast-msg"></p>
+      </div>
+      <div class="modal-foot modal-foot--center">
+        <button class="btn btn-primary" type="button" id="toast-confirm">确认</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 站内确认弹窗：替代浏览器原生 confirm，风格统一 -->
+  <div class="modal" id="confirm-modal" hidden>
+    <div class="modal-mask" data-close-confirm></div>
+    <div class="modal-box modal-box--sm" role="dialog" aria-modal="true" aria-labelledby="confirm-title">
+      <div class="modal-head modal-head--centered">
+        <h3 id="confirm-title">请确认</h3>
+      </div>
+      <div class="modal-body">
+        <p id="confirm-message"></p>
+      </div>
+      <div class="modal-foot confirm-actions">
+        <button class="btn btn-ghost" type="button" id="confirm-cancel">取消</button>
+        <button class="btn btn-primary" type="button" id="confirm-ok">确认</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ethers.js：jsdelivr 优先，失败自动回退 unpkg，再失败回退 cdnjs -->
+  <script
+    src="https://cdn.jsdelivr.net/npm/ethers@6.13.4/dist/ethers.umd.min.js"
+    onerror="(function(){var list=['https://unpkg.com/ethers@6.13.4/dist/ethers.umd.min.js','https://cdnjs.cloudflare.com/ajax/libs/ethers/6.13.4/ethers.umd.min.js'];var i=0;(function next(){if(i>=list.length)return;var s=document.createElement('script');s.src=list[i++];s.onerror=next;document.head.appendChild(s);})();})()"></script>
+  <script>
+  (function () {
+    if (typeof window.ethers !== 'undefined') return;
+    // 首 CDN 未加载，尝试 cdnjs
+    var s = document.createElement('script');
+    s.src = 'https://cdnjs.cloudflare.com/ajax/libs/ethers/6.13.4/ethers.umd.min.js';
+    document.head.appendChild(s);
+  })();
+  // 等待 ethers 出现（兜底 Promise，给 async 代码 await）
+  function waitForEthers(timeout) {
+    timeout = timeout || 5000;
+    return new Promise(function (resolve) {
+      if (typeof window.ethers !== 'undefined') { resolve(true); return; }
+      var waited = 0, step = 100;
+      var id = setInterval(function () {
+        waited += step;
+        if (typeof window.ethers !== 'undefined') { clearInterval(id); resolve(true); }
+        else if (waited >= timeout) { clearInterval(id); resolve(false); }
+      }, step);
+    });
+  }
+  </script>
+  <script>
+  (function () {
+    'use strict';
+
+    /* ============================================================
+       零、运行配置与链上连接（真实合约读写）
+       - 默认主网（生产）；?env=testnet 走 BSC 测试网联调。
+       - 身份验证 = 链上只读查询 Agent ID 合约 balanceOf(address)（公开数据，无需登录/授权）。
+       - 网页只连接普通钱包 W；Agent 地址 A 仅用于链上验证与币安 App 转账。
+       - 持有 AntAgentPass 的 W 可直接铸造；销毁与领取奖励不要求持有该 NFT。
+       - 网页不持有任何私钥或登录会话。
+       ============================================================ */
+    var ANT_CONFIG = (function () {
+      var env = 'mainnet';
+      try { env = (new URLSearchParams(location.search).get('env') || 'mainnet').toLowerCase(); } catch (e) {}
+      var MAINNET = {
+        env: 'mainnet', chainId: 56, chainName: 'BNB Smart Chain', chainHex: '0x38',
+        rpcUrls: [
+          'https://bsc.publicnode.com',
+          'https://bsc-dataseed.binance.org',
+          'https://bsc-mainnet-rpc.autonode.io/',
+        ],
+        contractAddress: '0xF4071001cD8F9B49f2d75cA1b00498a0938B9B8b', // 主网 AntToken
+        passAddress: '0x4BE6af5bD00F0877064442042eE6474673415908', // 主网 AntAgentPass
+        agentIdAddress: '0x60b9262456de011f7d15a54cdd8c48baaa8b022f', // 官方 SPACE ID Agent ID（ERC-721，不可转让）
+        explorerUrl: 'https://bscscan.com'
+      };
+      var TESTNET = {
+        env: 'testnet', chainId: 97, chainName: 'BSC Testnet', chainHex: '0x61',
+        rpcUrls: ['https://bsc-testnet-rpc.publicnode.com'],
+        contractAddress: '0xBb38337e39E90F8a7774d1f8d5663483206085CD',
+        passAddress: '0xd6C69652C514419069b5C4F867BDf74cAef35f66',
+        agentIdAddress: '0x4585141F2390E3B873DfB5a77796f5Ce4792Eaef', // MockAgentId（仅测试网）
+        explorerUrl: 'https://testnet.bscscan.com'
+      };
+      return env === 'testnet' ? TESTNET : MAINNET;
+    })();
+    var HAS_TOKEN = !!ANT_CONFIG.contractAddress;       // AntToken 是否已配置地址
+    var HAS_PASS = !!ANT_CONFIG.passAddress;            // AntAgentPass 是否已配置地址
+
+    // AntToken 最小 ABI（与合约 AntToken.sol 对齐）
+    var ANT_ABI = [
+      'function currentShares() view returns (uint256)',
+      'function netBNB() view returns (uint256)',
+      'function launched() view returns (bool)',
+      'function mintingActive() view returns (bool)',
+      'function agentId() view returns (address)',
+      'function balanceOf(address) view returns (uint256)',
+      'function mintedShares(address) view returns (uint256)',
+      'function hasMinted(address) view returns (bool)',
+      'function getMintCap(address) view returns (uint256)',
+      'function getRemainingMintCap(address) view returns (uint256)',
+      'function inviteCount(address) view returns (uint256)',
+      'function referrerOf(address) view returns (address)',
+      'function earned(address) view returns (uint256)',
+      'function getHolderRewardPool() view returns (uint256)',
+      'function holderRewardRoundStartedAt() view returns (uint256)',
+      'function previewMint(uint256) view returns (uint256)',
+      'function hasAgentId(address) view returns (bool)',
+      'function mint(uint256) payable',
+      'function mint(uint256,address) payable',
+      'function bindReferrer(address)',
+      'function exit(uint256)',
+      'function claimHolderReward()'
+    ];
+    var AGENT_ID_ABI = ['function balanceOf(address) view returns (uint256)'];
+    var PASS_ABI = [
+      'function balanceOf(address) view returns (uint256)',
+      'function declarationOf(address) view returns (address agent, uint256 amount, uint256 expiresAt)',
+      'function walletToAgent(address) view returns (address)',
+      'function agentToWallet(address) view returns (address)',
+      'function declareBinding(address) returns (uint256 amount, uint256 expiresAt)',
+      'function claimPass() returns (uint256 tokenId)'
+    ];
+
+    var ethersLib = (typeof window.ethers !== 'undefined') ? window.ethers : null;
+    var rpcProvider = null, antRead = null, agentRead = null, passRead = null, antIface = null;
+    var chainReady = false;
+    // RPC 自动切换状态
+    var _chainFailCount = 0;     // 连续全 null/失败的次数
+    var _switchingRpc = false;   // 切换中锁，避免 15 秒轮询触发风暴
+
+    function isAddr(a) { try { return !!(ethersLib && a && ethersLib.isAddress(a)); } catch (e) { return false; } }
+    function num(b) { try { return Number(b); } catch (e) { return 0; } }
+    function eth(b) { try { return Number(ethersLib.formatEther(b)); } catch (e) { return 0; } }
+
+    // 所有网页操作统一使用当前连接的普通地址 W。
+    function currentUserAddress() {
+      return state.wallet || '';
+    }
+    function canSignDirectly() { return !!currentProvider && state.mode === 'eoa'; }
+
+    // 兼容：配置可能是 rpcUrl（单）或 rpcUrls（多）；统一成数组
+    ANT_CONFIG.rpcUrls = ANT_CONFIG.rpcUrls || (ANT_CONFIG.rpcUrl ? [ANT_CONFIG.rpcUrl] : []);
+    delete ANT_CONFIG.rpcUrl; // 只留 rpcUrls，避免后续混淆
+
+    // 运行时状态：当前选中的 RPC 地址，用于故障切换
+    var _activeRpcIndex = 0;
+
+    // 选第一个可用的 RPC（轻量探测 getBlockNumber）
+    async function pickRpc(startIndex) {
+      if (!ethersLib) return -1;
+      var urls = ANT_CONFIG.rpcUrls;
+      if (!urls.length) return -1;
+      var start = (typeof startIndex === 'number' ? startIndex : _activeRpcIndex) % urls.length;
+      for (var i = 0; i < urls.length; i++) {
+        var idx = (start + i) % urls.length;
+        try {
+          var p = new ethersLib.JsonRpcProvider(urls[idx], ANT_CONFIG.chainId, { staticNetwork: true });
+          await p.getBlockNumber();
+          _activeRpcIndex = idx;
+          return idx;
+        } catch (e) { /* 下一个 */ }
+      }
+      return -1; // 全挂
+    }
+
+    // 初始化只读链上连接（不需要钱包）
+    async function initChain() {
+      if (!ethersLib) { chainReady = false; return false; }
+      var idx = await pickRpc(0);
+      if (idx < 0) { chainReady = false; toast(tr('RPC 异常，稍后重试')); return false; }
+      try {
+        var url = ANT_CONFIG.rpcUrls[idx];
+        rpcProvider = new ethersLib.JsonRpcProvider(url, ANT_CONFIG.chainId);
+        antIface = new ethersLib.Interface(ANT_ABI);
+        if (HAS_TOKEN) antRead = new ethersLib.Contract(ANT_CONFIG.contractAddress, ANT_ABI, rpcProvider);
+        if (ANT_CONFIG.agentIdAddress) agentRead = new ethersLib.Contract(ANT_CONFIG.agentIdAddress, AGENT_ID_ABI, rpcProvider);
+        if (HAS_PASS) passRead = new ethersLib.Contract(ANT_CONFIG.passAddress, PASS_ABI, rpcProvider);
+        chainReady = true;
+        return true;
+      } catch (e) { chainReady = false; toast(tr('RPC 异常，稍后重试')); return false; }
+    }
+
+    // RPC 故障切换：从下一个端点开始试，成功后重建 Contract 实例
+    async function switchRpc() {
+      if (!ethersLib) return false;
+      var idx = await pickRpc(_activeRpcIndex + 1);
+      if (idx < 0) { chainReady = false; toast(tr('RPC 异常，稍后重试')); return false; }
+      var url = ANT_CONFIG.rpcUrls[idx];
+      rpcProvider = new ethersLib.JsonRpcProvider(url, ANT_CONFIG.chainId);
+      if (HAS_TOKEN) antRead = new ethersLib.Contract(ANT_CONFIG.contractAddress, ANT_ABI, rpcProvider);
+      if (ANT_CONFIG.agentIdAddress) agentRead = new ethersLib.Contract(ANT_CONFIG.agentIdAddress, AGENT_ID_ABI, rpcProvider);
+      if (HAS_PASS) passRead = new ethersLib.Contract(ANT_CONFIG.passAddress, PASS_ABI, rpcProvider);
+      chainReady = true;
+      toast(tr('RPC 已切换'));
+      return true;
+    }
+
+    // 仅查询某地址是否持有 Agent ID（核心身份验证，纯只读、无需授权）
+    function checkAgentId(addr) {
+      if (!agentRead || !isAddr(addr)) return Promise.resolve(false);
+      // 不吞异常：读取失败由调用方提示，避免误判为“未持有 Agent ID”
+      return agentRead.balanceOf(addr).then(function (b) { return num(b) > 0; });
+    }
+
+    // 从链上读取全局状态 + 当前用户数据，写入 state 并重绘（单点失败不影响整体）
+    function refreshChain() {
+      if (!antRead) return Promise.resolve();
+      var addr = currentUserAddress();
+      var tasks = {
+        netBNB: antRead.netBNB(),
+        shares: antRead.currentShares(),
+        launched: antRead.launched(),
+        rewardPool: antRead.getHolderRewardPool(),
+        rewardRoundStartedAt: antRead.holderRewardRoundStartedAt()
+      };
+      if (isAddr(addr)) {
+        tasks.bnb = rpcProvider.getBalance(addr);
+        tasks.myAnt = antRead.balanceOf(addr);
+        tasks.myMinted = antRead.mintedShares(addr);
+        tasks.cap = antRead.getMintCap(addr);
+        tasks.inviteCount = antRead.inviteCount(addr);
+        tasks.referrer = antRead.referrerOf(addr);
+        tasks.myReward = antRead.earned(addr);
+      }
+      var keys = Object.keys(tasks);
+      return Promise.allSettled(keys.map(function (k) { return tasks[k]; })).then(async function (results) {
+        var v = {};
+        keys.forEach(function (k, i) { v[k] = results[i].status === 'fulfilled' ? results[i].value : null; });
+        // RPC 故障检测：全部结果为 null 说明当前端点挂了
+        var allNull = keys.every(function (k) { return v[k] == null; });
+        if (allNull) {
+          _chainFailCount++;
+          if (_chainFailCount >= 2 && !_switchingRpc && ANT_CONFIG.rpcUrls.length > 1) {
+            _switchingRpc = true;
+            _chainFailCount = 0;
+            try { await switchRpc(); } finally { _switchingRpc = false; }
+          }
+        } else {
+          _chainFailCount = 0;
+        }
+        if (v.netBNB != null) state.netBNB = eth(v.netBNB);
+        if (v.shares != null) state.shares = num(v.shares);
+        if (v.rewardPool != null) state.rewardPool = eth(v.rewardPool);
+        if (v.rewardRoundStartedAt != null) state.rewardRoundStartedAt = Number(v.rewardRoundStartedAt);
+        if (v.launched != null) { state.launched = v.launched === true; LAUNCHED = state.launched; $('card-mint').hidden = state.launched; }
+        if (isAddr(addr)) {
+          if (v.bnb != null) {
+            var bnbText = Number(ethersLib.formatEther(v.bnb)).toFixed(6) + ' BNB';
+            var bnbEl = $('wallet-bnb');
+            if (bnbEl) bnbEl.textContent = bnbText;
+            var burnBnbEl = $('burn-bnb');
+            if (burnBnbEl) burnBnbEl.textContent = bnbText;
+          }
+          if (v.myAnt != null) state.myAnt = eth(v.myAnt);
+          if (v.myMinted != null) state.myMinted = num(v.myMinted);
+          if (v.cap != null) state.cap = num(v.cap);
+          if (v.inviteCount != null) state.invited = num(v.inviteCount);
+          if (v.myReward != null) state.myReward = eth(v.myReward);
+          if (v.referrer != null) state.inviter = (String(v.referrer) === ethersLib.ZeroAddress) ? null : String(v.referrer);
+        }
+        renderOverview();
+        updateMint();
+        updateBurn();
+        refreshPassState();
+      }).catch(function () { /* 读取异常保留旧数据，页面不崩 */ });
+    }
+
+    function mintValueWei(n) { return (BigInt(n) * 20000000000000000n).toString(); } // 0.02 BNB = 2e16 wei
+
+    /* ============================================================
+       一、演示参数（接入合约后改为链上读取）
+       ============================================================ */
+    var LAUNCHED = false;             // ← 上线后改成 true，铸造卡片会自动隐藏
+    var PRICE_PER_SHARE = 0.02;       // 每份 0.02 BNB
+    var LAUNCH_TARGET = 100;          // 净募集 100 BNB 触发上线
+    var MAX_SHARES = LAUNCH_TARGET / PRICE_PER_SHARE; // 可铸造份额上限 5000（曲线锚点延伸到 5100 仅用于插值）
+    var FEE_RATE = 0.05;              // 销毁手续费 5%
+
+    // 铸造曲线锚点：[累计份额, 累计释放 ANT]，中间用线性插值估算
+    // 指数曲线 A=340 万、k=ln(10)/5000，第 5000 份为首份的 1/10
+    // 每 50 份一个锚点（共 103 个），与合约 AntCurve 完全一致
+    var CURVE = [
+      [0, 0],
+      [50, 168057738],
+      [100, 332290016],
+      [150, 492783910],
+      [200, 649624517],
+      [250, 802894997],
+      [300, 952676614],
+      [350, 1099048785],
+      [400, 1242089119],
+      [450, 1381873458],
+      [500, 1518475916],
+      [550, 1651968923],
+      [600, 1782423258],
+      [650, 1909908090],
+      [700, 2034491013],
+      [750, 2156238082],
+      [800, 2275213849],
+      [850, 2391481398],
+      [900, 2505102374],
+      [950, 2616137021],
+      [1000, 2724644210],
+      [1050, 2830681475],
+      [1100, 2934305037],
+      [1150, 3035569838],
+      [1200, 3134529571],
+      [1250, 3231236706],
+      [1300, 3325742517],
+      [1350, 3418097114],
+      [1400, 3508349463],
+      [1450, 3596547418],
+      [1500, 3682737742],
+      [1550, 3766966136],
+      [1600, 3849277256],
+      [1650, 3929714747],
+      [1700, 4008321257],
+      [1750, 4085138465],
+      [1800, 4160207099],
+      [1850, 4233566963],
+      [1900, 4305256952],
+      [1950, 4375315078],
+      [2000, 4443778486],
+      [2050, 4510683477],
+      [2100, 4576065525],
+      [2150, 4639959295],
+      [2200, 4702398665],
+      [2250, 4763416742],
+      [2300, 4823045878],
+      [2350, 4881317689],
+      [2400, 4938263071],
+      [2450, 4993912219],
+      [2500, 5048294637],
+      [2550, 5101439160],
+      [2600, 5153373967],
+      [2650, 5204126592],
+      [2700, 5253723947],
+      [2750, 5302192328],
+      [2800, 5349557435],
+      [2850, 5395844379],
+      [2900, 5441077705],
+      [2950, 5485281394],
+      [3000, 5528478884],
+      [3050, 5570693079],
+      [3100, 5611946362],
+      [3150, 5652260606],
+      [3200, 5691657185],
+      [3250, 5730156989],
+      [3300, 5767780430],
+      [3350, 5804547457],
+      [3400, 5840477565],
+      [3450, 5875589803],
+      [3500, 5909902789],
+      [3550, 5943434716],
+      [3600, 5976203364],
+      [3650, 6008226106],
+      [3700, 6039519921],
+      [3750, 6070101402],
+      [3800, 6099986764],
+      [3850, 6129191852],
+      [3900, 6157732150],
+      [3950, 6185622793],
+      [4000, 6212878566],
+      [4050, 6239513923],
+      [4100, 6265542985],
+      [4150, 6290979553],
+      [4200, 6315837114],
+      [4250, 6340128848],
+      [4300, 6363867635],
+      [4350, 6387066060],
+      [4400, 6409736425],
+      [4450, 6431890750],
+      [4500, 6453540781],
+      [4550, 6474697997],
+      [4600, 6495373615],
+      [4650, 6515578600],
+      [4700, 6535323662],
+      [4750, 6554619272],
+      [4800, 6573475661],
+      [4850, 6591902825],
+      [4900, 6609910536],
+      [4950, 6627508342],
+      [5000, 6644705573],
+      [5050, 6661511346],
+      [5100, 6677934574]
+    ];
+
+    // 当前演示状态
+    var state = {
+      netBNB: 0,           // 当前净募集 BNB（未连接时为 0，连接后由链上覆盖）
+      shares: 0,           // 当前已铸造份额（同上）
+      invited: 0,          // 已邀请人数
+      baseLimit: 5,        // 基础单地址铸造上限（份）
+      myMinted: 0,         // 当前地址已铸造份数
+      myAnt: 0,            // 当前地址钱包里的 ANT 余额（连接后由链上覆盖）
+      rewardPool: 0,       // 奖励池累计（ANT，交易税以 ANT 收取）
+      rewardRoundStartedAt: 0, // 本轮待分配池首次出现余额的时间戳（秒），0 表示等待税费累积
+      myReward: 0,         // 我的待领取（ANT）
+      wallet: null,        // 当前连接的钱包地址
+      inviter: null,       // 已绑定的邀请人邀请码（绑定后不可改）
+      agentAuthorized: false, // 当前普通地址是否持有 AntAgentPass（保留字段名以兼容邀请逻辑）
+      agentAddr: '',       // 当前申报或绑定的 Agent 地址 A
+      passBound: false,    // Agent 转账是否已验证并锁定绑定
+      passDeclaration: null, // 当前申报：{ agent, amount, expiresAt }
+      lastDeclaration: null, // 转账完成后的申报快照（链上记录会被清理，仅本次会话保留）
+      lastDeclarationWallet: null, // 快照所属钱包，避免切换钱包后串用
+      cap: 0,              // 链上真实铸造上限（getMintCap），0 表示未读取
+      launched: false,     // 链上是否已上线
+      mode: 'eoa'          // 网页只连接普通钱包，统一直接签名
+    };
+
+    /* ============================================================
+       一·五、多语言
+       - zh-CN 是源语言：页面里写的中文就是默认文案
+       - 其他语言以「中文原文」为键查表替换，查不到就保留中文
+       - 静态文案由 translateDom() 遍历文本节点替换；
+         JS 里动态生成的文案统一用 tr() 包裹
+       ============================================================ */
+    var LANG_KEY = 'ant-lang';
+    var LANGS = ['zh-CN', 'zh-TW', 'en', 'ja', 'ko'];
+
+    // 页面标题与描述（社交分享也读这里）
+    var META_I18N = {
+      'zh-CN': {
+        title: 'ANT Agent',
+        desc: 'ANT Agent 是面向 AI 智能体的社区共建代币，BSC 链上铸造曲线公平发射，上线即流动性。'
+      },
+      'zh-TW': {
+        title: 'ANT Agent',
+        desc: 'ANT Agent 是面向 AI 智能體的社群共建代幣，BSC 鏈上鑄造曲線公平發射，上線即流動性。'
+      },
+      en: {
+        title: 'ANT Agent',
+        desc: 'ANT Agent is a community token for AI agents. Fair launch on a BSC bonding curve, with liquidity at launch.'
+      },
+      ja: {
+        title: 'ANT Agent',
+        desc: 'ANT Agent は AI エージェントのためのコミュニティトークン。BSC のボンディングカーブで公平にローンチし、ローンチと同時に流動性を提供します。'
+      },
+      ko: {
+        title: 'ANT Agent',
+        desc: 'ANT Agent는 AI 에이전트를 위한 커뮤니티 토큰입니다. BSC 본딩 커브로 공정하게 출시되며 출시 즉시 유동성이 제공됩니다.'
+      }
+    };
+
+    var I18N = {
+      'zh-TW': {
+        'AI 智能体共建社区': 'AI 智能體共建社區',
+        '连接钱包': '連接錢包',
+        '断开链接': '斷開連結',
+        'AI 智能体共建社区 · Binance ID 验证': 'AI 智能體共建社區 · Binance ID 驗證',
+        'ANT 是面向 AI 智能体协作网络发行的社区代币，曲线铸造公平发射，自由进出抢先铸造': 'ANT 是面向 AI 智能體協作網路發行的社群代幣，曲線鑄造公平發射，自由進出搶先鑄造',
+        'Binance ID 验证确保每个参与者都是经过审核，防止机器人和垃圾交易。 5000 份抢完即发射，上线3%交易税持续回馈持币者与分享者。': 'Binance ID 驗證確保每個參與者都是經過審核，防止機器人和垃圾交易。5000 份搶完即發射，上線 3% 交易稅持續回饋持幣者與分享者。',
+        'AI 引领': 'AI 引領',
+        '曲线铸造': '曲線鑄造',
+        '公平发射': '公平發射',
+        '链上奖励': '鏈上獎勵',
+        'AI 智能体 · 铸造曲线 · Binance ID 验证 · 上线即流动性 · 链上8代奖励 · 持币奖励 ·AI 智能体 · 铸造曲线 · Binance ID 验证 · 上线即流动性 · 链上8代奖励 · 持币奖励': 'AI 智能體 · 鑄造曲線 · Binance ID 驗證 · 上線即流動性 · 鏈上 8 代獎勵 · 持幣獎勵 · AI 智能體 · 鑄造曲線 · Binance ID 驗證 · 上線即流動性 · 鏈上 8 代獎勵 · 持幣獎勵',
+        'ANT Agent 主视觉': 'ANT Agent 主視覺',
+        '铸造或退款': '鑄造或退款',
+        '铸造': '鑄造',
+        '退款': '退款',
+        '发射进度': '發射進度',
+        '铸造 ANT（每份 0.02 BNB）': '鑄造 ANT（每份 0.02 BNB）',
+        '铸造费用': '鑄造費用',
+        '预计获得': '預計獲得',
+        'ANT价格': 'ANT 價格',
+        '铸造数量': '鑄造數量',
+        '份': '份',
+        '确认铸造': '確認鑄造',
+        '退款 ANT': '退款 ANT',
+        '减少份数': '減少份數',
+        '增加份数': '增加份數',
+        '输入要退款的 ANT 数量': '輸入要退款的 ANT 數量',
+        '最大': '最大',
+        'ANT余额': 'ANT 餘額',
+        'BNB余额': 'BNB 餘額',
+        'ANT 价格': 'ANT 價格',
+        '退款所得': '退款所得',
+        '手续费': '手續費',
+        '确认退款': '確認退款',
+        '邀请共建': '邀請共建',
+        '绑定关系且完成首次铸造，邀请人额度 +1，上限 20 份。': '綁定關係且完成首次鑄造，邀請人額度 +1，上限 20 份。',
+        '填写邀请人钱包地址（0x…）': '填寫邀請人錢包地址（0x…）',
+        '已上线，请向邀请人地址转账 0.01 ANT 完成绑定': '已上線，請向邀請人地址轉帳 0.01 ANT 完成綁定',
+        '绑定': '綁定',
+        '我的邀请人': '我的邀請人',
+        '待铸造生效': '待鑄造生效',
+        '我的邀请码': '我的邀請碼',
+        '复制': '複製',
+        '邀请链接': '邀請連結',
+        '铸造上限': '鑄造上限',
+        '邀请人数': '邀請人數',
+        '持币奖励': '持幣獎勵',
+        '交易税收取 ANT 的按持币权重分配给所有持有者。': '交易稅收取 ANT 並按持幣權重分配給所有持有者。',
+        '待领取': '待領取',
+        '奖励池累计': '獎勵池累計',
+        '领取奖励': '領取獎勵',
+        '买卖交易税': '買賣交易稅',
+        '，仅限资金池。': '，僅限資金池。',
+        '持币奖励按区块累计，随时领取。': '持幣獎勵按區塊累計，隨時領取。',
+        '邀请方式：向被邀请人发送': '邀請方式：向被邀請人發送',
+        '建立邀请关系。': '建立邀請關係。',
+        '邀请奖励：被邀请人发生交易的同时分配给邀请人。': '邀請獎勵：被邀請人發生交易的同時分配給邀請人。',
+        '交易税分配': '交易稅分配',
+        '每笔交易收取 3%（以 ANT 计）': '每筆交易收取 3%（以 ANT 計）',
+        '物理销毁': '物理銷毀',
+        '邀请奖励': '邀請獎勵',
+        '共建 · 共享 · 共生长': '共建 · 共享 · 共生長',
+        '你做出的每一份努力，都会成为社区网络中持续生长的一环。': '你做出的每一份努力，都會成為社區網路中持續生長的一環。',
+        '合约地址': '合約地址',
+        '推特 X': '推特 X',
+        '导航': '導覽',
+        '首页': '首頁',
+        '邀请': '邀請',
+        '选择钱包': '選擇錢包',
+        '关闭': '關閉',
+        'Agent ID 验证': 'Agent ID 驗證',
+        '确认授权': '確認授權',
+        '浏览器钱包': '瀏覽器錢包',
+        '请输入要退款的 ANT 数量': '請輸入要退款的 ANT 數量',
+        '超出曲线可退款总量': '超出曲線可退款總量',
+        '超出钱包余额，请重新输入': '超出錢包餘額，請重新輸入',
+        '退款成功': '退款成功',
+        '当前没有可领取的奖励': '目前沒有可領取的獎勵',
+        '未获取到钱包账户': '未取得錢包帳戶',
+        '复制失败，请手动复制': '複製失敗，請手動複製',
+        '人': '人',
+        '已上线 · PancakeSwap': '已上線 · PancakeSwap',
+        '份，请重新输入': '份，請重新輸入',
+      },
+
+      en: {
+        'AI 智能体共建社区': 'AI Agent Community',
+        '连接钱包': 'Connect Wallet',
+        '断开链接': 'Disconnect',
+        'AI 智能体共建社区 · Binance ID 验证': 'AI Agent Community · Binance ID Verification',
+        'ANT 是面向 AI 智能体协作网络发行的社区代币，曲线铸造公平发射，自由进出抢先铸造': 'ANT is a community token issued for an AI agent collaboration network. Fair launch on a bonding curve — free entry and exit, mint early to get ahead.',
+        'Binance ID 验证确保每个参与者都是经过审核，防止机器人和垃圾交易。 5000 份抢完即发射，上线3%交易税持续回馈持币者与分享者。': 'Binance ID verification ensures every participant is reviewed, preventing bots and spam. Launch triggers when 5,000 shares sell out; a 3% trading tax keeps rewarding holders and referrers.',
+        'AI 引领': 'AI-Led',
+        '曲线铸造': 'Bonding Curve Mint',
+        '公平发射': 'Fair Launch',
+        '链上奖励': 'On-chain Rewards',
+        'AI 智能体 · 铸造曲线 · Binance ID 验证 · 上线即流动性 · 链上8代奖励 · 持币奖励 ·AI 智能体 · 铸造曲线 · Binance ID 验证 · 上线即流动性 · 链上8代奖励 · 持币奖励': 'AI Agents · Bonding Curve · Binance ID Verification · Liquidity at Launch · 8-Level On-chain Rewards · Holder Rewards · AI Agents · Bonding Curve · Binance ID Verification · Liquidity at Launch · 8-Level On-chain Rewards · Holder Rewards',
+        'ANT Agent 主视觉': 'ANT Agent key visual',
+        '铸造或退款': 'Mint or refund',
+        '铸造': 'Mint',
+        '退款': 'Refund',
+        '发射进度': 'Launch Progress',
+        '铸造 ANT（每份 0.02 BNB）': 'Mint ANT (0.02 BNB per share)',
+        '铸造费用': 'Mint Cost',
+        '预计获得': 'You Receive',
+        'ANT价格': 'ANT Price',
+        '铸造数量': 'Minted',
+        '份': 'shares',
+        '确认铸造': 'Confirm Mint',
+        '退款 ANT': 'Refund ANT',
+        '减少份数': 'Decrease shares',
+        '增加份数': 'Increase shares',
+        '输入要退款的 ANT 数量': 'Enter the ANT amount to refund',
+        '最大': 'Max',
+        'ANT余额': 'ANT Balance',
+        'BNB余额': 'BNB Balance',
+        'ANT 价格': 'ANT Price',
+        '退款所得': 'Refund Proceeds',
+        '手续费': 'Fee (5%)',
+        '确认退款': 'Confirm Refund',
+        '邀请共建': 'Invite & Co-build',
+        '绑定关系且完成首次铸造，邀请人额度 +1，上限 20 份。': "The inviter's cap increases by 1 once the binding is set and the first mint is completed, up to 20.",
+        '填写邀请人钱包地址（0x…）': 'Enter the inviter wallet address (0x…)',
+        '已上线，请向邀请人地址转账 0.01 ANT 完成绑定': 'Launched: transfer exactly 0.01 ANT to the inviter to bind.',
+        '绑定': 'Bind',
+        '我的邀请人': 'My Inviter',
+        '待铸造生效': 'Pending Mint',
+        '我的邀请码': 'My Invite Code',
+        '复制': 'Copy',
+        '邀请链接': 'Invite Link',
+        '铸造上限': 'Mint Cap',
+        '邀请人数': 'Invitees',
+        '持币奖励': 'Holder Rewards',
+        '交易税收取 ANT 的按持币权重分配给所有持有者。': 'The trading tax is collected in ANT and shared among all holders by holding weight.',
+        '待领取': 'Claimable',
+        '奖励池累计': 'Reward Pool',
+        '领取奖励': 'Claim Rewards',
+        '买卖交易税': 'Trading tax',
+        '，仅限资金池。': ' — liquidity pool only.',
+        '持币奖励按区块累计，随时领取。': 'Holder rewards accrue per block and can be claimed anytime.',
+        '邀请方式：向被邀请人发送': 'Referral: send',
+        '建立邀请关系。': 'to the invitee to establish the referral.',
+        '邀请奖励：被邀请人发生交易的同时分配给邀请人。': 'Referral rewards go to inviters when their invitees trade.',
+        '交易税分配': 'Tax Distribution',
+        '每笔交易收取 3%（以 ANT 计）': '3% per trade (paid in ANT)',
+        '物理销毁': 'Burn',
+        '邀请奖励': 'Referral Rewards',
+        '共建 · 共享 · 共生长': 'Build · Share · Grow Together',
+        '你做出的每一份努力，都会成为社区网络中持续生长的一环。': 'Every effort you make becomes a lasting part of the community network.',
+        '合约地址': 'Contract Address',
+        '推特 X': 'X (Twitter)',
+        '导航': 'Menu',
+        '首页': 'Home',
+        '邀请': 'Invite',
+        '选择钱包': 'Select Wallet',
+        '关闭': 'Close',
+        'Agent ID 验证': 'Agent ID Verification',
+        '确认授权': 'Authorize',
+        '浏览器钱包': 'Browser wallet',
+        '请输入要退款的 ANT 数量': 'Enter the ANT amount to refund',
+        '超出曲线可退款总量': 'Exceeds the total refundable amount',
+        '超出钱包余额，请重新输入': 'Exceeds wallet balance — please re-enter',
+        '退款成功': 'Refund successful',
+        '当前没有可领取的奖励': 'No rewards to claim',
+        '未获取到钱包账户': 'No wallet account returned',
+        '复制失败，请手动复制': 'Copy failed, please copy manually',
+        '人': 'invitees',
+        '已上线 · PancakeSwap': 'Launched · PancakeSwap',
+        '份，请重新输入': 'shares — please re-enter',
+      },
+
+      ja: {
+        'AI 智能体共建社区': 'AIエージェント共創コミュニティ',
+        '连接钱包': 'ウォレットを接続',
+        '断开链接': '接続解除',
+        'AI 智能体共建社区 · Binance ID 验证': 'AIエージェント共創コミュニティ · Binance ID 認証',
+        'ANT 是面向 AI 智能体协作网络发行的社区代币，曲线铸造公平发射，自由进出抢先铸造': 'ANT は AI エージェント協働ネットワーク向けに発行されるコミュニティトークンです。ボンディングカーブによる公平なローンチで、自由に参加・退出でき、早く参加するほど有利です。',
+        'Binance ID 验证确保每个参与者都是经过审核，防止机器人和垃圾交易。 5000 份抢完即发射，上线3%交易税持续回馈持币者与分享者。': 'Binance ID 認証により参加者は審査済みとなり、ボットやスパム取引を防ぎます。5,000 口の完売でローンチし、ローンチ後は 3% の取引税が保有者と紹介者に継続的に還元されます。',
+        'AI 引领': 'AI 主導',
+        '曲线铸造': 'カーブミント',
+        '公平发射': 'フェアローンチ',
+        '链上奖励': 'オンチェーン報酬',
+        'AI 智能体 · 铸造曲线 · Binance ID 验证 · 上线即流动性 · 链上8代奖励 · 持币奖励 ·AI 智能体 · 铸造曲线 · Binance ID 验证 · 上线即流动性 · 链上8代奖励 · 持币奖励': 'AIエージェント · ボンディングカーブ · Binance ID 認証 · ローンチ即流動性 · オンチェーン8世代報酬 · 保有者報酬 · AIエージェント · ボンディングカーブ · Binance ID 認証 · ローンチ即流動性 · オンチェーン8世代報酬 · 保有者報酬',
+        'ANT Agent 主视觉': 'ANT Agent メインビジュアル',
+        '铸造或退款': 'ミントまたは返金',
+        '铸造': 'ミント',
+        '退款': '返金',
+        '发射进度': 'ローンチ進捗',
+        '铸造 ANT（每份 0.02 BNB）': 'ANT をミント（1口 0.02 BNB）',
+        '铸造费用': 'ミント費用',
+        '预计获得': '受取見込',
+        'ANT价格': 'ANT 価格',
+        '铸造数量': 'ミント数',
+        '份': '口',
+        '确认铸造': 'ミントを確定',
+        '退款 ANT': 'ANT を返金',
+        '减少份数': '数を減らす',
+        '增加份数': '数を増やす',
+        '输入要退款的 ANT 数量': '返金する ANT 数量を入力',
+        '最大': '最大',
+        'ANT余额': 'ANT 残高',
+        'BNB余额': 'BNB 残高',
+        'ANT 价格': 'ANT 価格',
+        '退款所得': '返金受取額',
+        '手续费': '手数料（5%）',
+        '确认退款': '返金を確定',
+        '邀请共建': '招待共創',
+        '绑定关系且完成首次铸造，邀请人额度 +1，上限 20 份。': 'バインド関係を結び初回ミントを完了すると、招待者の上限が +1（最大20口）されます。',
+        '填写邀请人钱包地址（0x…）': '招待者のウォレットアドレスを入力（0x…）',
+        '已上线，请向邀请人地址转账 0.01 ANT 完成绑定': 'ローンチ済み：招待者のアドレスへ 0.01 ANT を送金してバインドしてください。',
+        '绑定': 'バインド',
+        '我的邀请人': '招待者',
+        '待铸造生效': 'ミント待ち',
+        '我的邀请码': '招待コード',
+        '复制': 'コピー',
+        '邀请链接': '招待リンク',
+        '铸造上限': 'ミント上限',
+        '邀请人数': '招待人数',
+        '持币奖励': '保有者報酬',
+        '交易税收取 ANT 的按持币权重分配给所有持有者。': '取引税は ANT で徴収され、保有量に応じて全保有者に分配されます。',
+        '待领取': '受取可能',
+        '奖励池累计': '報酬プール累計',
+        '领取奖励': '報酬を受け取る',
+        '买卖交易税': '取引税',
+        '，仅限资金池。': '（流動性プールのみ）。',
+        '持币奖励按区块累计，随时领取。': '保有者報酬はブロックごとに累積し、いつでも受け取れます。',
+        '邀请方式：向被邀请人发送': '招待方法：被招待者に',
+        '建立邀请关系。': 'を送って招待関係を確立します。',
+        '邀请奖励：被邀请人发生交易的同时分配给邀请人。': '招待報酬：被招待者の取引時に招待者へ分配されます。',
+        '交易税分配': '取引税の配分',
+        '每笔交易收取 3%（以 ANT 计）': '1取引あたり 3%（ANT 建て）',
+        '物理销毁': 'バーン',
+        '邀请奖励': '招待報酬',
+        '共建 · 共享 · 共生长': '共に創り · 共に分かち · 共に成長',
+        '你做出的每一份努力，都会成为社区网络中持续生长的一环。': 'あなたの一つひとつの取り組みが、コミュニティネットワークに持続的に根づく環となります。',
+        '合约地址': 'コントラクトアドレス',
+        '推特 X': 'X（Twitter）',
+        '导航': 'メニュー',
+        '首页': 'ホーム',
+        '邀请': '招待',
+        '选择钱包': 'ウォレットを選択',
+        '关闭': '閉じる',
+        'Agent ID 验证': 'Agent ID 認証',
+        '确认授权': '認証する',
+        '浏览器钱包': 'ブラウザウォレット',
+        '请输入要退款的 ANT 数量': '返金する ANT 数量を入力してください',
+        '超出曲线可退款总量': '返金可能総量を超えています',
+        '超出钱包余额，请重新输入': 'ウォレット残高を超えています。再入力してください',
+        '退款成功': '返金成功',
+        '当前没有可领取的奖励': '受け取れる報酬はありません',
+        '未获取到钱包账户': 'ウォレットアカウントが取得できません',
+        '复制失败，请手动复制': 'コピーに失敗しました。手動でコピーしてください',
+        '人': '名',
+        '已上线 · PancakeSwap': 'ローンチ済み · PancakeSwap',
+        '份，请重新输入': '口まで。再入力してください',
+      },
+
+      ko: {
+        'AI 智能体共建社区': 'AI 에이전트 공동 커뮤니티',
+        '连接钱包': '지갑 연결',
+        '断开链接': '연결 해제',
+        'AI 智能体共建社区 · Binance ID 验证': 'AI 에이전트 공동 커뮤니티 · Binance ID 인증',
+        'ANT 是面向 AI 智能体协作网络发行的社区代币，曲线铸造公平发射，自由进出抢先铸造': 'ANT는 AI 에이전트 협업 네트워크를 위해 발행된 커뮤니티 토큰입니다. 본딩 커브로 공정하게 출시되며 자유롭게 참여·이탈할 수 있고, 일찍 참여할수록 유리합니다.',
+        'Binance ID 验证确保每个参与者都是经过审核，防止机器人和垃圾交易。 5000 份抢完即发射，上线3%交易税持续回馈持币者与分享者。': 'Binance ID 인증으로 모든 참여자가 검증되어 봇과 스팸 거래를 방지합니다. 5,000부가 완판되면 출시되며, 출시 후 3% 거래세가 홀더와 추천인에게 지속적으로 환원됩니다.',
+        'AI 引领': 'AI 주도',
+        '曲线铸造': '커브 민팅',
+        '公平发射': '공정 출시',
+        '链上奖励': '온체인 보상',
+        'AI 智能体 · 铸造曲线 · Binance ID 验证 · 上线即流动性 · 链上8代奖励 · 持币奖励 ·AI 智能体 · 铸造曲线 · Binance ID 验证 · 上线即流动性 · 链上8代奖励 · 持币奖励': 'AI 에이전트 · 본딩 커브 · Binance ID 인증 · 출시 즉시 유동성 · 온체인 8대 추천 보상 · 홀더 보상 · AI 에이전트 · 본딩 커브 · Binance ID 인증 · 출시 즉시 유동성 · 온체인 8대 추천 보상 · 홀더 보상',
+        'ANT Agent 主视觉': 'ANT Agent 메인 비주얼',
+        '铸造或退款': '민팅 또는 환불',
+        '铸造': '민팅',
+        '退款': '환불',
+        '发射进度': '출시 진행률',
+        '铸造 ANT（每份 0.02 BNB）': 'ANT 민팅 (1부 0.02 BNB)',
+        '铸造费用': '민팅 비용',
+        '预计获得': '예상 수령',
+        'ANT价格': 'ANT 가격',
+        '铸造数量': '민팅 수량',
+        '份': '부',
+        '确认铸造': '민팅 확정',
+        '退款 ANT': 'ANT 환불',
+        '减少份数': '수량 감소',
+        '增加份数': '수량 증가',
+        '输入要退款的 ANT 数量': '환불할 ANT 수량 입력',
+        '最大': '최대',
+        'ANT余额': 'ANT 잔액',
+        'BNB余额': 'BNB 잔액',
+        'ANT 价格': 'ANT 가격',
+        '退款所得': '환불 수령액',
+        '手续费': '수수료 (5%)',
+        '确认退款': '환불 확정',
+        '邀请共建': '초대 공동 구축',
+        '绑定关系且完成首次铸造，邀请人额度 +1，上限 20 份。': '바인딩 관계를 맺고 최초 민팅을 완료하면 초대자 한도가 +1, 최대 20부입니다.',
+        '填写邀请人钱包地址（0x…）': '초대자 지갑 주소 입력 (0x…)',
+        '已上线，请向邀请人地址转账 0.01 ANT 完成绑定': '런칭 완료: 초대자 주소로 0.01 ANT를 전송해 바인딩하세요.',
+        '绑定': '바인딩',
+        '我的邀请人': '내 초대인',
+        '待铸造生效': '민팅 대기',
+        '我的邀请码': '내 초대 코드',
+        '复制': '복사',
+        '邀请链接': '초대 링크',
+        '铸造上限': '민팅 한도',
+        '邀请人数': '초대 인원',
+        '持币奖励': '홀더 보상',
+        '交易税收取 ANT 的按持币权重分配给所有持有者。': '거래세는 ANT로 징수되어 보유 비중에 따라 모든 홀더에게 분배됩니다.',
+        '待领取': '수령 가능',
+        '奖励池累计': '보상 풀 누적',
+        '领取奖励': '보상 수령',
+        '买卖交易税': '거래세',
+        '，仅限资金池。': ', 유동성 풀 전용.',
+        '持币奖励按区块累计，随时领取。': '홀더 보상은 블록마다 누적되며 언제든 수령할 수 있습니다.',
+        '邀请方式：向被邀请人发送': '초대 방법: 초대받은 사람에게',
+        '建立邀请关系。': '를 보내 초대 관계를 설정합니다.',
+        '邀请奖励：被邀请人发生交易的同时分配给邀请人。': '초대 보상: 초대받은 사람이 거래할 때 초대인에게 분배됩니다.',
+        '交易税分配': '거래세 분배',
+        '每笔交易收取 3%（以 ANT 计）': '거래당 3% (ANT 기준)',
+        '物理销毁': '소각',
+        '邀请奖励': '초대 보상',
+        '共建 · 共享 · 共生长': '함께 구축 · 함께 공유 · 함께 성장',
+        '你做出的每一份努力，都会成为社区网络中持续生长的一环。': '당신의 모든 노력은 커뮤니티 네트워크에서 지속적으로 성장하는 고리가 됩니다.',
+        '合约地址': '컨트랙트 주소',
+        '推特 X': 'X(트위터)',
+        '导航': '메뉴',
+        '首页': '홈',
+        '邀请': '초대',
+        '选择钱包': '지갑 선택',
+        '关闭': '닫기',
+        'Agent ID 验证': 'Agent ID 인증',
+        '确认授权': '인증',
+        '浏览器钱包': '브라우저 지갑',
+        '请输入要退款的 ANT 数量': '환불할 ANT 수량을 입력하세요',
+        '超出曲线可退款总量': '환불 가능 총량을 초과했습니다',
+        '超出钱包余额，请重新输入': '지갑 잔액을 초과했습니다. 다시 입력하세요',
+        '退款成功': '환불 성공',
+        '当前没有可领取的奖励': '수령할 보상이 없습니다',
+        '未获取到钱包账户': '지갑 계정을 가져올 수 없습니다',
+        '复制失败，请手动复制': '복사 실패. 수동으로 복사하세요',
+        '人': '명',
+        '已上线 · PancakeSwap': '출시됨 · PancakeSwap',
+        '份，请重新输入': '부까지. 다시 입력하세요',
+      }
+    };
+
+    // AntAgentPass 向导新增文案；合并到现有词典，不改动旧词条。
+    var PASS_I18N = {
+      'zh-TW': {
+        'Agent ID 验证': 'Agent ID 驗證',
+        '未连接钱包': '未連接錢包',
+        '身份 NFT 已持有': '身份 NFT 已持有',
+        '刷新链上状态': '重新整理鏈上狀態',
+        '请先完成 Binance Agent ID 授权': '請先完成 Binance Agent ID 授權',
+        '至少铸造 1 份，请重新输入': '至少鑄造 1 份，請重新輸入',
+        '最大可铸造': '最大可鑄造',
+        '份，请重新输入': '份，請重新輸入',
+        'RPC 异常，稍后重试': 'RPC 異常，請稍後重試',
+        'RPC 已切换': 'RPC 已切換',
+        '未获取到钱包账户': '未獲取到錢包帳戶',
+        '复制失败，请手动复制': '複製失敗，請手動複製',
+        '交易已发送，等待确认…': '交易已發送，等待確認…',
+        '铸造成功': '鑄造成功',
+        '退款成功': '退款成功',
+        '当前没有可领取的奖励': '目前沒有可領取的獎勵',
+        '领取成功': '領取成功',
+        '绑定成功': '綁定成功',
+        '链上数据读取失败，请刷新页面重试': '鏈上數據讀取失敗，請刷新頁面重試',
+        '至少铸造 1 份，请重新输入': '至少鑄造 1 份，請重新輸入',
+        '请输入要退款的 ANT 数量': '請輸入要退款的 ANT 數量',
+        '超出钱包余额，请重新输入': '超出錢包餘額，請重新輸入',
+        '超出曲线可退款总量': '超出曲線可退款總量',
+        '请输入合法的 0x 地址': '請輸入合法的 0x 地址',
+        '请输入合法的邀请人钱包地址': '請輸入合法的邀請人錢包地址',
+        '不能绑定自己': '不能綁定自己',
+        '该地址未通过身份验证（未持有 Agent ID 凭证）': '該地址未通過身份驗證（未持有 Agent ID 憑證）',
+        '未检测到钱包，请在钱包 App 内置浏览器中打开': '未偵測到錢包，請在錢包 App 內建瀏覽器中開啟',
+      },
+      en: {
+        'Agent ID 验证': 'Agent ID Verification',
+        '未连接钱包': 'Wallet not connected',
+        '身份 NFT 已持有': 'Identity NFT held',
+        '刷新链上状态': 'Refresh On-chain Status',
+        '请先完成 Binance Agent ID 授权': 'Complete Binance Agent ID authorization first',
+        '至少铸造 1 份，请重新输入': 'ミントは 1 份以上です。再入力してください',
+        '最大可铸造': 'Max mintable',
+        '份，请重新输入': 'shares. Please re-enter',
+        '未检测到钱包，请在钱包 App 内置浏览器中打开': 'No wallet detected. Open this page in a wallet App browser',
+      },
+      ja: {
+        'Agent ID 验证': 'Agent ID 認証',
+        '未连接钱包': 'ウォレット未接続',
+        '身份 NFT 已持有': '身分 NFT を保有中',
+        '刷新链上状态': 'オンチェーン状態を更新',
+        '请先完成 Binance Agent ID 授权': '先に Binance Agent ID の認証を完了してください',
+        '至少铸造 1 份，请重新输入': '1 份 이상 민팅해야 합니다. 다시 입력해 주세요',
+        '最大可铸造': '最大ミント可能',
+        '份，请重新输入': '份。再入力してください',
+        'RPC 异常，稍后重试': 'RPC error. Please retry later',
+        'RPC 已切换': 'RPC switched',
+        '未获取到钱包账户': 'Wallet account not found',
+        '复制失败，请手动复制': 'Copy failed. Please copy manually',
+        '交易已发送，等待确认…': 'Tx sent. Waiting for confirmation…',
+        '铸造成功': 'Mint successful',
+        '退款成功': 'Refund successful',
+        '当前没有可领取的奖励': 'No rewards to claim',
+        '领取成功': 'Claimed',
+        '绑定成功': 'Binding confirmed',
+        '链上数据读取失败，请刷新页面重试': 'Failed to load on-chain data. Please refresh',
+        '至少铸造 1 份，请重新输入': 'Mint at least 1 share. Please re-enter',
+        '请输入要退款的 ANT 数量': 'Enter the ANT amount to refund',
+        '超出钱包余额，请重新输入': 'Exceeds wallet balance — please re-enter',
+        '超出曲线可退款总量': 'Exceeds the total refundable amount',
+        '请输入合法的 0x 地址': 'Enter a valid 0x address',
+        '请输入合法的邀请人钱包地址': 'Enter a valid inviter wallet address',
+        '不能绑定自己': 'Cannot bind to yourself',
+        '该地址未通过身份验证（未持有 Agent ID 凭证）': 'This address is not verified (no Agent ID credential)',
+        '未检测到钱包，请在钱包 App 内置浏览器中打开': 'ウォレットが検出されません。ウォレット App のブラウザで開いてください',
+      },
+      ko: {
+        'Agent ID 验证': 'Agent ID 인증',
+        '未连接钱包': '지갑 연결 안 됨',
+        '身份 NFT 已持有': '신원 NFT 보유 중',
+        '刷新链上状态': '온체인 상태 새로고침',
+        '请先完成 Binance Agent ID 授权': '먼저 Binance Agent ID 인증을 완료하세요',
+        '至少铸造 1 份，请重新输入': '1 份 이상 민팅해야 합니다. 다시 입력해 주세요',
+        '最大可铸造': '최대 민팅 가능',
+        '份，请重新输入': '份. 다시 입력해 주세요',
+        'RPC 异常，稍后重试': 'RPC エラー。後でもう一度お試しください',
+        'RPC 已切换': 'RPC を切り替えました',
+        '未获取到钱包账户': 'Wallet account not found',
+        '复制失败，请手动复制': 'Copy failed. Please copy manually',
+        '交易已发送，等待确认…': 'トランザクション送信済み。確認を待っています…',
+        '铸造成功': 'ミント成功',
+        '退款成功': 'Refund successful',
+        '当前没有可领取的奖励': 'No rewards to claim',
+        '领取成功': '受領完了',
+        '绑定成功': '連携が完了しました',
+        '链上数据读取失败，请刷新页面重试': 'オンチェーンデータの取得に失敗しました。ページを更新してください',
+        '至少铸造 1 份，请重新输入': 'Mint at least 1 share. Please re-enter',
+        '请输入要退款的 ANT 数量': 'Enter the ANT amount to refund',
+        '超出钱包余额，请重新输入': 'Exceeds wallet balance — please re-enter',
+        '超出曲线可退款总量': 'Exceeds the total refundable amount',
+        '请输入合法的 0x 地址': '有効な 0x アドレスを入力してください',
+        '请输入合法的邀请人钱包地址': '有効な招待者ウォレットアドレスを入力してください',
+        '不能绑定自己': '自分自身には連携できません',
+        '该地址未通过身份验证（未持有 Agent ID 凭证）': 'このアドレスは認証されていません（Agent ID 証明書なし）',
+        '未检测到钱包，请在钱包 App 内置浏览器中打开': '지갑이 감지되지 않았습니다. 지갑 App의 내장 브라우저에서 여세요',
+      }
+    };
+    Object.keys(PASS_I18N).forEach(function (lang) {
+      Object.assign(I18N[lang], PASS_I18N[lang]);
+    });
+
+    // 界面增补文案（BSC 认证细节、合作伙伴、友情提示等）
+    var EXTRA_I18N = {
+      'zh-TW': {
+        'BSC 未验证': 'BSC 未驗證',
+        'BSC 已验证': 'BSC 已驗證',
+        'BSC 认证': 'BSC 認證',
+        '待验证地址：': '待驗證地址：',
+        '安全风险：': '安全風險：',
+        '这是最安全的身份验证方式，不会保留您的 AI Agent 会话，对您的 Agentic wallet 不会造成威胁，无需打开开发者模式，不会控制您的钱包，资产安全是我们共同的目标。': '這是最安全的身份驗證方式，不會保留您的 AI Agent 工作階段，對您的 Agentic Wallet 不會造成威脅，無需開啟開發者模式，不會控制您的錢包，資產安全是我們共同的目標。',
+        '转账金额（BNB）': '轉帳金額（BNB）',
+        '有效期': '有效期',
+        '验证成功，请确认授权。': '驗證成功，請確認授權。',
+        '特别提醒：': '特別提醒：',
+        '请务必使用填写的 Binance Agentic Wallet 完成转账，且转账金额必须一致，验证结束后所转 BNB 将原路退回，无资金风险。': '請務必使用填寫的 Binance Agentic Wallet 完成轉帳，且轉帳金額必須一致，驗證結束後所轉 BNB 將原路退回，無資金風險。',
+        '下一步': '下一步',
+        '友情提示': '友情提示',
+        '确认': '確認',
+        '在 BscScan 查看': '在 BscScan 查看',
+        '请输入 binance agent wallet 地址': '請輸入 binance agent wallet 地址',
+        '验证过期，请从头开始。': '驗證過期，請從頭開始。',
+        '正在查询链上状态…': '正在查詢鏈上狀態…',
+        '链上验证通过，请继续进行链上确认': '鏈上驗證通過，請繼續進行鏈上確認',
+        '已在钱包中取消': '已在錢包中取消',
+        '领取失败': '領取失敗',
+        '恭喜验证成功': '恭喜驗證成功',
+        '该地址已被使用，请更换为未使用的地址。': '該地址已被使用，請更換為未使用的地址。',
+        '该地址不符合规则，无法认证。': '該地址不符合規則，無法認證。',
+        '链上状态读取失败，请稍后重试。': '鏈上狀態讀取失敗，請稍後重試。',
+        '链上状态读取失败，请稍后刷新重试。': '鏈上狀態讀取失敗，請稍後重新整理重試。',
+        '主网待部署': '主網待部署',
+        '合作伙伴': '合作夥伴',
+        '联系我们：': '聯絡我們：',
+        '建议切换到': '建議切換到',
+        '铸造失败': '鑄造失敗',
+        '退款失败': '退款失敗',
+        '确认绑定邀请人？': '確認綁定邀請人？',
+        '绑定后不可更改。': '綁定後不可更改。',
+        '绑定失败': '綁定失敗',
+        '未命名钱包': '未命名錢包',
+        '已复制': '已複製',
+      },
+      en: {
+        'BSC 未验证': 'BSC Unverified',
+        'BSC 已验证': 'BSC Verified',
+        'BSC 认证': 'BSC Verification',
+        '待验证地址：': 'Address to verify:',
+        '安全风险：': 'Security:',
+        '这是最安全的身份验证方式，不会保留您的 AI Agent 会话，对您的 Agentic wallet 不会造成威胁，无需打开开发者模式，不会控制您的钱包，资产安全是我们共同的目标。': 'This is the safest verification method. Your AI Agent sessions are never stored, your Agentic Wallet is not at risk, no developer mode is required, and your wallet is never controlled. Asset safety is our shared goal.',
+        '转账金额（BNB）': 'Amount (BNB)',
+        '有效期': 'Valid until',
+        '验证成功，请确认授权。': 'Verification successful. Please confirm the authorization.',
+        '特别提醒：': 'Important:',
+        '请务必使用填写的 Binance Agentic Wallet 完成转账，且转账金额必须一致，验证结束后所转 BNB 将原路退回，无资金风险。': 'Please transfer from the Binance Agentic Wallet you entered. The amount must match exactly. The BNB will be returned after verification; no funds are at risk.',
+        '下一步': 'Next',
+        '友情提示': 'Notice',
+        '确认': 'OK',
+        '在 BscScan 查看': 'View on BscScan',
+        '请输入 binance agent wallet 地址': 'Enter the Binance Agent wallet address',
+        '验证过期，请从头开始。': 'Verification expired. Please start over.',
+        '正在查询链上状态…': 'Checking on-chain status...',
+        '链上验证通过，请继续进行链上确认': 'On-chain verification passed. Please continue with the on-chain confirmation.',
+        '已在钱包中取消': 'Cancelled in wallet',
+        '领取失败': 'Claim failed',
+        '恭喜验证成功': 'Congratulations, verification successful',
+        '该地址已被使用，请更换为未使用的地址。': 'This address has already been used. Please use a different one.',
+        '该地址不符合规则，无法认证。': 'This address does not meet the requirements and cannot be verified.',
+        '链上状态读取失败，请稍后重试。': 'Failed to read on-chain status. Please try again later.',
+        '链上状态读取失败，请稍后刷新重试。': 'Failed to read on-chain status. Please refresh and try again later.',
+        '主网待部署': 'Mainnet pending deployment',
+        '合作伙伴': 'Partners',
+        '联系我们：': 'Contact us:',
+        '建议切换到': 'Please switch to',
+        '铸造失败': 'Mint failed',
+        '退款失败': 'Refund failed',
+        '确认绑定邀请人？': 'Confirm binding this referrer?',
+        '绑定后不可更改。': 'It cannot be changed after binding.',
+        '绑定失败': 'Binding failed',
+        '未命名钱包': 'Unnamed wallet',
+        '已复制': 'Copied',
+      },
+      ja: {
+        'BSC 未验证': 'BSC 未認証',
+        'BSC 已验证': 'BSC 認証済み',
+        'BSC 认证': 'BSC 認証',
+        '待验证地址：': '認証対象アドレス：',
+        '安全风险：': 'セキュリティ：',
+        '这是最安全的身份验证方式，不会保留您的 AI Agent 会话，对您的 Agentic wallet 不会造成威胁，无需打开开发者模式，不会控制您的钱包，资产安全是我们共同的目标。': 'これは最も安全な認証方法です。AI Agent のセッションは保存されず、Agentic Wallet にリスクはありません。開発者モードを開く必要も、ウォレットを操作することもありません。資産の安全は私たち共通の目標です。',
+        '转账金额（BNB）': '送金額（BNB）',
+        '有效期': '有効期限',
+        '验证成功，请确认授权。': '認証に成功しました。承認してください。',
+        '特别提醒：': '注意：',
+        '请务必使用填写的 Binance Agentic Wallet 完成转账，且转账金额必须一致，验证结束后所转 BNB 将原路退回，无资金风险。': '入力した Binance Agentic Wallet から送金してください。金額は完全に一致させる必要があります。認証完了後、送金された BNB は返金されます。資金リスクはありません。',
+        '下一步': '次へ',
+        '友情提示': 'お知らせ',
+        '确认': 'OK',
+        '在 BscScan 查看': 'BscScan で見る',
+        '请输入 binance agent wallet 地址': 'Binance Agent ウォレットアドレスを入力',
+        '验证过期，请从头开始。': '認証の有効期限が切れました。最初からやり直してください。',
+        '正在查询链上状态…': 'オンチェーン状態を確認中…',
+        '链上验证通过，请继续进行链上确认': 'オンチェーン認証に成功しました。続けてオンチェーン確認を行ってください。',
+        '已在钱包中取消': 'ウォレットでキャンセルしました',
+        '领取失败': '受取に失敗しました',
+        '恭喜验证成功': '認証成功、おめでとうございます',
+        '该地址已被使用，请更换为未使用的地址。': 'このアドレスは既に使用されています。未使用のアドレスに変更してください。',
+        '该地址不符合规则，无法认证。': 'このアドレスは条件を満たしていないため認証できません。',
+        '链上状态读取失败，请稍后重试。': 'オンチェーン状態の取得に失敗しました。後でもう一度お試しください。',
+        '链上状态读取失败，请稍后刷新重试。': 'オンチェーン状態の取得に失敗しました。後で更新して再試行してください。',
+        '主网待部署': 'メインネット未デプロイ',
+        '合作伙伴': 'パートナー',
+        '联系我们：': 'お問い合わせ：',
+        '建议切换到': '切り替えてください',
+        '铸造失败': 'ミントに失敗しました',
+        '退款失败': '返金に失敗しました',
+        '确认绑定邀请人？': '招待者をバインドしますか？',
+        '绑定后不可更改。': 'バインド後は変更できません。',
+        '绑定失败': 'バインドに失敗しました',
+        '未命名钱包': '名称未設定のウォレット',
+        '已复制': 'コピーしました',
+      },
+      ko: {
+        'BSC 未验证': 'BSC 미검증',
+        'BSC 已验证': 'BSC 인증됨',
+        'BSC 认证': 'BSC 인증',
+        '待验证地址：': '인증할 주소：',
+        '安全风险：': '보안：',
+        '这是最安全的身份验证方式，不会保留您的 AI Agent 会话，对您的 Agentic wallet 不会造成威胁，无需打开开发者模式，不会控制您的钱包，资产安全是我们共同的目标。': '가장 안전한 인증 방식입니다. AI Agent 세션은 저장되지 않으며 Agentic Wallet에 위험이 없습니다. 개발자 모드를 열 필요도, 지갑을 제어하지도 않습니다. 자산 안전은 우리의 공동 목표입니다.',
+        '转账金额（BNB）': '전송 금액 (BNB)',
+        '有效期': '유효기간',
+        '验证成功，请确认授权。': '인증에 성공했습니다. 승인해 주세요.',
+        '特别提醒：': '주의：',
+        '请务必使用填写的 Binance Agentic Wallet 完成转账，且转账金额必须一致，验证结束后所转 BNB 将原路退回，无资金风险。': '입력한 Binance Agentic Wallet에서 전송해 주세요. 금액이 정확히 일치해야 합니다. 인증 완료 후 전송한 BNB는 환불되며 자금 위험은 없습니다.',
+        '下一步': '다음',
+        '友情提示': '안내',
+        '确认': '확인',
+        '在 BscScan 查看': 'BscScan에서 보기',
+        '请输入 binance agent wallet 地址': 'Binance Agent 지갑 주소를 입력하세요',
+        '验证过期，请从头开始。': '인증이 만료되었습니다. 처음부터 다시 시작하세요.',
+        '正在查询链上状态…': '온체인 상태 확인 중…',
+        '链上验证通过，请继续进行链上确认': '온체인 검증을 통과했습니다. 계속해서 온체인 확인을 진행하세요.',
+        '已在钱包中取消': '지갑에서 취소됨',
+        '领取失败': '수령 실패',
+        '恭喜验证成功': '검증에 성공했습니다. 축하합니다',
+        '该地址已被使用，请更换为未使用的地址。': '이미 사용된 주소입니다. 사용하지 않은 주소로 변경하세요.',
+        '该地址不符合规则，无法认证。': '이 주소는 조건을 충족하지 않아 인증할 수 없습니다.',
+        '链上状态读取失败，请稍后重试。': '온체인 상태를 읽지 못했습니다. 잠시 후 다시 시도하세요.',
+        '链上状态读取失败，请稍后刷新重试。': '온체인 상태를 읽지 못했습니다. 잠시 후 새로고침하여 다시 시도하세요.',
+        '主网待部署': '메인넷 배포 대기 중',
+        '合作伙伴': '파트너',
+        '联系我们：': '문의하기：',
+        '建议切换到': '전환하세요',
+        '铸造失败': '민팅 실패',
+        '退款失败': '환불 실패',
+        '确认绑定邀请人？': '추천인을 바인딩하시겠습니까?',
+        '绑定后不可更改。': '바인딩 후에는 변경할 수 없습니다.',
+        '绑定失败': '바인딩 실패',
+        '未命名钱包': '이름 없는 지갑',
+        '已复制': '복사되었습니다',
+      }
+    };
+    Object.keys(EXTRA_I18N).forEach(function (lang) {
+      if (!I18N[lang]) I18N[lang] = {};
+      Object.assign(I18N[lang], EXTRA_I18N[lang]);
+    });
+
+    // BSC 认证文案统一：验证 / 确认授权相关措辞
+    var RENAME_I18N = {
+      'zh-TW': {
+        '验证交易已发送，等待链上确认…': '驗證交易已發送，等待鏈上確認…',
+        '验证失败': '驗證失敗',
+        '确认授权失败': '確認授權失敗',
+        '验证地址不能与当前地址相同': '驗證地址不能與當前地址相同',
+        '数量异常': '數量異常',
+        '处理中…': '處理中…',
+        '钱包 BNB 余额不足': '錢包 BNB 餘額不足',
+        'Gas 不足，请降低数量或稍后重试': 'Gas 不足，請降低數量或稍後重試',
+        '交易冲突，请稍后重试': '交易衝突，請稍後重試',
+        '网络异常，请检查网络后重试': '網路異常，請檢查網路後重試',
+        '交易被合约拒绝，请检查输入': '交易被合約拒絕，請檢查輸入',
+        '请确认': '請確認',
+        '取消': '取消',
+        '确认绑定': '確認綁定'
+      },
+      en: {
+        '验证交易已发送，等待链上确认…': 'Verification transaction sent. Waiting for on-chain confirmation...',
+        '验证失败': 'Verification failed',
+        '确认授权失败': 'Authorization failed',
+        '验证地址不能与当前地址相同': 'Verification address cannot be the same as your current address',
+        '数量异常': 'Invalid amount',
+        '处理中…': 'Processing…',
+        '钱包 BNB 余额不足': 'Insufficient BNB balance in your wallet',
+        'Gas 不足，请降低数量或稍后重试': 'Insufficient gas. Reduce the amount or try again later.',
+        '交易冲突，请稍后重试': 'Transaction conflict. Please try again later.',
+        '网络异常，请检查网络后重试': 'Network error. Check your connection and try again.',
+        '交易被合约拒绝，请检查输入': 'Transaction rejected by the contract. Check your input.',
+        'RPC 异常，稍后重试': 'RPC error, please try again later',
+        'RPC 已切换': 'RPC switched',
+        '交易已发送，等待确认…': 'Transaction sent, waiting for confirmation…',
+        '铸造成功': 'Mint successful',
+        '领取成功': 'Claim successful',
+        '绑定成功': 'Binding successful',
+        '链上数据读取失败，请刷新页面重试': 'Failed to read on-chain data. Please refresh the page and try again.',
+        '请输入合法的 0x 地址': 'Enter a valid 0x address',
+        '请输入合法的邀请人钱包地址': 'Enter a valid referrer wallet address',
+        '不能绑定自己': 'You cannot bind yourself',
+        '该地址未通过身份验证（未持有 Agent ID 凭证）': 'This address has not passed verification (no Agent ID credential)',
+        '请确认': 'Please confirm',
+        '取消': 'Cancel',
+        '确认绑定': 'Confirm binding'
+      },
+      ja: {
+        '验证交易已发送，等待链上确认…': '認証トランザクションを送信しました。オンチェーン確認待ちです…',
+        '验证失败': '認証に失敗しました',
+        '确认授权失败': '承認に失敗しました',
+        '验证地址不能与当前地址相同': '認証アドレスは現在のアドレスと同じにできません',
+        '数量异常': '数量が正しくありません',
+        '处理中…': '処理中…',
+        '钱包 BNB 余额不足': 'ウォレットの BNB 残高が不足しています',
+        'Gas 不足，请降低数量或稍后重试': 'Gas が不足しています。数量を減らすか、後でもう一度お試しください。',
+        '交易冲突，请稍后重试': 'トランザクションが競合しました。しばらくしてから再試行してください。',
+        '网络异常，请检查网络后重试': 'ネットワークエラーです。接続を確認して再試行してください。',
+        '交易被合约拒绝，请检查输入': 'コントラクトによりトランザクションが拒否されました。入力を確認してください。',
+        '请确认': 'ご確認ください',
+        '取消': 'キャンセル',
+        '确认绑定': 'バインドを確認'
+      },
+      ko: {
+        '验证交易已发送，等待链上确认…': '검증 트랜잭션이 전송되었습니다. 온체인 확인을 기다리는 중…',
+        '验证失败': '검증 실패',
+        '确认授权失败': '승인 실패',
+        '验证地址不能与当前地址相同': '검증 주소는 현재 주소와 같을 수 없습니다',
+        '数量异常': '수량이 올바르지 않습니다',
+        '处理中…': '처리 중…',
+        '钱包 BNB 余额不足': '지갑의 BNB 잔액이 부족합니다',
+        'Gas 不足，请降低数量或稍后重试': 'Gas가 부족합니다. 수량을 줄이거나 잠시 후 다시 시도하세요.',
+        '交易冲突，请稍后重试': '트랜잭션 충돌이 발생했습니다. 잠시 후 다시 시도하세요.',
+        '网络异常，请检查网络后重试': '네트워크 오류입니다. 연결을 확인한 후 다시 시도하세요.',
+        '交易被合约拒绝，请检查输入': '컨트랙트에서 트랜잭션이 거부되었습니다. 입력을 확인하세요.',
+        '请确认': '확인해 주세요',
+        '取消': '취소',
+        '确认绑定': '바인딩 확인'
+      }
+    };
+    Object.keys(RENAME_I18N).forEach(function (lang) {
+      if (!I18N[lang]) I18N[lang] = {};
+      Object.assign(I18N[lang], RENAME_I18N[lang]);
+    });
+
+    /* ============================================================
+       二、小工具函数
+       ============================================================ */
+    function $(id) { return document.getElementById(id); }
+
+    // 千分位数字
+    function fmt(n, digits) {
+      if (!isFinite(n)) return '—';
+      return n.toLocaleString('en-US', {
+        minimumFractionDigits: digits || 0,
+        maximumFractionDigits: digits || 0
+      });
+    }
+
+    /* ============================================================
+       二·五、多语言运行时
+       - 静态文案：遍历文本节点，按「中文原文」查表替换
+       - 动态文案：JS 里用 tr('中文') 取当前语言译文
+       - 切回中文时用第一次缓存的中文原文还原
+       ============================================================ */
+    var currentLang = 'zh-CN';
+    var zhTextCache = new WeakMap();
+    var SKIP_SELECTOR = 'script,style,code,textarea,.lang-picker';
+
+    // 归一化：合并空白，便于长段落做键
+    function norm(str) { return String(str).replace(/\s+/g, ' ').trim(); }
+
+    // 取当前语言译文；没有词条时原样返回
+    function tr(zh) {
+      var dict = I18N[currentLang];
+      if (!dict) return zh;
+      var hit = dict[norm(zh)];
+      return hit == null ? zh : hit;
+    }
+
+    // 中英混排时的冒号：英文/韩文用半角，中文/日文用全角
+    function langColon() {
+      return (currentLang === 'en' || currentLang === 'ko') ? ': ' : '：';
+    }
+
+    // 翻译一棵子树里的静态文本
+    function translateTree(root) {
+      var dict = I18N[currentLang] || {};
+      var walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {
+        acceptNode: function (node) {
+          if (!node.nodeValue || !node.nodeValue.trim()) return NodeFilter.FILTER_REJECT;
+          var p = node.parentElement;
+          if (p && p.closest(SKIP_SELECTOR)) return NodeFilter.FILTER_REJECT;
+          return NodeFilter.FILTER_ACCEPT;
+        }
+      });
+      var nodes = [], n;
+      while ((n = walker.nextNode())) nodes.push(n);
+      nodes.forEach(function (node) {
+        if (!zhTextCache.has(node)) zhTextCache.set(node, node.nodeValue);
+        var raw = zhTextCache.get(node);
+        var key = norm(raw);
+        var val = dict[key];
+        if (val == null) { node.nodeValue = raw; return; }
+        var lead = raw.match(/^\s*/)[0];
+        var trail = raw.match(/\s*$/)[0];
+        node.nodeValue = lead + val + trail;
+      });
+    }
+
+    function translateDom() { translateTree(document.body); }
+
+    // 属性文案：placeholder / aria-label / title
+    function translateAttrs() {
+      var dict = I18N[currentLang] || {};
+      [['placeholder', 'zhPh'], ['aria-label', 'zhAria'], ['title', 'zhTitle']]
+        .forEach(function (rule) {
+          var attr = rule[0], cacheKey = rule[1];
+          document.querySelectorAll('[' + attr + ']').forEach(function (el) {
+            if (el.closest('.lang-picker')) return;
+            if (el.dataset[cacheKey] == null) el.dataset[cacheKey] = el.getAttribute(attr) || '';
+            var raw = el.dataset[cacheKey];
+            var val = dict[norm(raw)];
+            el.setAttribute(attr, val == null ? raw : val);
+          });
+        });
+    }
+
+    // 默认英文；用户手动选过语言后，优先使用保存的选择
+    function detectLang() {
+      var saved = null;
+      try { saved = localStorage.getItem(LANG_KEY); } catch (e) {}
+      if (saved && LANGS.indexOf(saved) >= 0) return saved;
+      return 'en';
+    }
+
+    function applyLang(code) {
+      if (LANGS.indexOf(code) < 0) code = 'zh-CN';
+      currentLang = code;
+      document.documentElement.lang = code === 'zh-TW' ? 'zh-Hant' : code;
+      try { localStorage.setItem(LANG_KEY, code); } catch (e) {}
+
+      var meta = META_I18N[code] || META_I18N['zh-CN'];
+      document.title = meta.title;
+      var md = document.querySelector('meta[name="description"]');
+      if (md) md.setAttribute('content', meta.desc);
+
+      translateDom();
+      translateAttrs();
+
+      // 切换语言时关掉弹层，避免里面留着旧语言的列表
+      try { closeWalletPicker(); closeAgentAuth(); } catch (e) {}
+
+      // 带数字/单位的动态区域重算一遍，避免中英混排
+      renderOverview();
+      updateMint();
+      updateBurn();
+      updateAgentStatus();
+      renderPassWizard();
+      syncOverviewTextBoundary();
+
+      // 更新下拉菜单高亮与按钮上的当前语言名
+      var label = $('lang-label');
+      document.querySelectorAll('.lang-opt').forEach(function (btn) {
+        var on = btn.dataset.lang === code;
+        btn.classList.toggle('is-active', on);
+        if (on && label) label.textContent = btn.textContent;
+      });
+    }
+
+    function initLang() {
+      var toggle = $('lang-toggle');
+      var menu = $('lang-menu');
+      if (toggle && menu) {
+        // 点按钮展开/收起
+        toggle.addEventListener('click', function (e) {
+          e.stopPropagation();
+          var willOpen = menu.hidden;
+          menu.hidden = !willOpen;
+          toggle.setAttribute('aria-expanded', String(willOpen));
+        });
+        // 选中某个语言
+        menu.addEventListener('click', function (e) {
+          var btn = e.target.closest('.lang-opt');
+          if (!btn) return;
+          applyLang(btn.dataset.lang);
+          menu.hidden = true;
+          toggle.setAttribute('aria-expanded', 'false');
+        });
+        // 点空白处收起
+        document.addEventListener('click', function (e) {
+          if (!menu.hidden && !e.target.closest('.lang-picker')) {
+            menu.hidden = true;
+            toggle.setAttribute('aria-expanded', 'false');
+          }
+        });
+        // Esc 收起
+        document.addEventListener('keydown', function (e) {
+          if (e.key === 'Escape' && !menu.hidden) menu.hidden = true;
+        });
+      }
+      applyLang(detectLang());
+    }
+
+    // 顶部导航：定位到对应区域，并在电脑端把语言切换放到导航末尾
+    function initQuickNav() {
+      var toggle = $('nav-toggle');
+      var menu = $('nav-menu');
+      var lang = $('lang-picker');
+      var langOriginalSlot = $('lang-original-slot');
+      var overview = $('overview');
+      var overviewDesc = $('overview-desc');
+      var overviewVisual = document.querySelector('.overview-visual');
+      var desktop = window.matchMedia('(min-width: 1100px)');
+      var narrow = window.matchMedia('(max-width: 880px)');
+      function closeMenu() {
+        // 宽屏始终展开；窄屏执行折叠
+        menu.hidden = !desktop.matches;
+        toggle.setAttribute('aria-expanded', 'false');
+      }
+      function scrollToCard(id) {
+        $(id).scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+      function selectTab(name) {
+        document.querySelector('.tab[data-tab="' + name + '"]').click();
+      }
+
+      toggle.addEventListener('click', function (e) {
+        e.stopPropagation();
+        if (desktop.matches) return;
+        var willOpen = menu.hidden;
+        menu.hidden = !willOpen;
+        toggle.setAttribute('aria-expanded', String(willOpen));
+      });
+      menu.addEventListener('click', function (e) {
+        var btn = e.target.closest('[data-nav]');
+        if (!btn) return;
+        var target = btn.getAttribute('data-nav');
+        closeMenu();
+        if (target === 'home') {
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        } else if (target === 'invite') {
+          scrollToCard(desktop.matches ? 'card-mint' : 'card-invite');
+        } else if (target === 'agent') {
+          // 身份向导入口；认证已完成时按钮无效
+          if (state.agentAuthorized) return;
+          openAgentAuth();
+        } else if (target === 'mint') {
+          selectTab('mint');
+          scrollToCard('card-mint');
+        } else if (target === 'refund') {
+          selectTab('burn');
+          scrollToCard('card-mint');
+        } else if (target === 'rewards') {
+          scrollToCard('card-rewards');
+        }
+      });
+      document.addEventListener('click', function (e) {
+        if (!menu.hidden && !e.target.closest('#quick-nav')) closeMenu();
+      });
+      document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape') closeMenu();
+      });
+      function syncViewportMode() {
+        // 窄屏：图片放在副标题之后、项目说明之前；宽屏恢复左右布局
+        if (narrow.matches) overviewDesc.parentNode.insertBefore(overviewVisual, overviewDesc);
+        else overview.appendChild(overviewVisual);
+
+        if (desktop.matches) {
+          menu.appendChild(lang);
+          menu.hidden = false;
+          toggle.setAttribute('aria-expanded', 'false');
+        } else {
+          langOriginalSlot.appendChild(lang);
+          closeMenu();
+        }
+        syncOverviewTextBoundary();
+      }
+      if (desktop.addEventListener) desktop.addEventListener('change', syncViewportMode);
+      else desktop.addListener(syncViewportMode);
+      if (narrow.addEventListener) narrow.addEventListener('change', syncViewportMode);
+      else narrow.addListener(syncViewportMode);
+      window.addEventListener('resize', syncOverviewTextBoundary);
+      syncViewportMode();
+    }
+
+    // 很小的价格用普通小数展示，避免出现科学计数法
+    // 价格展示：≥0.0001 用 4 位小数；更小的数改用科学计数法（如 7.2747 × 10⁻¹⁰ BNB）
+    var SUP_DIGITS = { '-': '⁻', '0': '⁰', '1': '¹', '2': '²', '3': '³', '4': '⁴', '5': '⁵', '6': '⁶', '7': '⁷', '8': '⁸', '9': '⁹' };
+    function toSuperscript(n) {
+      return String(n).split('').map(function (c) {
+        return SUP_DIGITS[c] || c;
+      }).join('');
+    }
+    function fmtPrice(n) {
+      if (!isFinite(n) || n <= 0) return '—';
+      if (n >= 0.0001) {
+        var s = n.toFixed(4).replace(/0+$/, '').replace(/\.$/, '');
+        return s + ' BNB';
+      }
+      var exp = Math.floor(Math.log10(n));
+      var mant = n / Math.pow(10, exp);
+      return mant.toFixed(4) + ' × 10' + toSuperscript(exp) + ' BNB';
+    }
+
+    // 曲线正算：给份额，返回累计 ANT
+    function curveAt(t) {
+      if (t <= 0) return 0;
+      var last = CURVE[CURVE.length - 1];
+      if (t >= last[0]) return last[1];
+      for (var i = 1; i < CURVE.length; i++) {
+        var x0 = CURVE[i - 1][0], y0 = CURVE[i - 1][1];
+        var x1 = CURVE[i][0], y1 = CURVE[i][1];
+        if (t <= x1) {
+          return y0 + (y1 - y0) * (t - x0) / (x1 - x0);
+        }
+      }
+      return last[1];
+    }
+
+    // 曲线反算：给累计 ANT，返回对应份额
+    function sharesForKong(kong) {
+      if (kong <= 0) return 0;
+      var last = CURVE[CURVE.length - 1];
+      if (kong >= last[1]) return last[0];
+      for (var i = 1; i < CURVE.length; i++) {
+        var x0 = CURVE[i - 1][0], y0 = CURVE[i - 1][1];
+        var x1 = CURVE[i][0], y1 = CURVE[i][1];
+        if (kong <= y1) {
+          return x0 + (x1 - x0) * (kong - y0) / (y1 - y0);
+        }
+      }
+      return last[0];
+    }
+
+    // 单地址总额度：优先用链上 getMintCap（含邀请加成），未读取时回退 demo 计算，最高 20 份
+    function mintLimit() {
+      if (typeof state.cap === 'number' && state.cap > 0) return state.cap;
+      return Math.min(20, state.baseLimit + state.invited);
+    }
+    // 当前还可铸造份数 = 总额度 - 已铸造
+    function mintQuota() { return Math.max(0, mintLimit() - state.myMinted); }
+
+    /* ============================================================
+       三、渲染：顶部进度与概述数据
+       ============================================================ */
+    function renderOverview() {
+      var pct = Math.min(100, state.netBNB / LAUNCH_TARGET * 100);
+
+      $('progress-fill').style.width = pct.toFixed(1) + '%';
+      $('progress-label').textContent =
+        fmt(state.netBNB, 2) + ' / ' + LAUNCH_TARGET + ' BNB';
+
+      // 当前边际价格：铸造 1 份（0.02 BNB）能换到的 ANT
+      var perShare = curveAt(state.shares + 1) - curveAt(state.shares);
+      var price = perShare > 0 ? PRICE_PER_SHARE / perShare : 0;
+      $('price-label').textContent = fmtPrice(price);
+      $('burn-price').textContent = fmtPrice(price);
+
+      $('invited-count').textContent = fmt(state.invited) + ' ' + tr('人');
+      $('mint-limit').textContent = fmt(mintLimit()) + ' ' + tr('份');
+
+      // 邀请关系：已绑定则只显示「我的邀请人」，不再显示输入框与绑定按钮
+      var bindZone = $('bind-zone'), boundZone = $('bound-zone');
+      if (bindZone && boundZone) {
+        var isBound = !!state.inviter;
+        bindZone.hidden = isBound;
+        boundZone.hidden = !isBound;
+        if (isBound) {
+          $('bound-code').textContent = shortAddr(state.inviter);
+          // 未铸造时显示「待铸造生效」；铸造后不再显示徽标
+          $('bind-badge').hidden = state.myMinted > 0;
+        } else {
+          // 上线后 bindReferrer 关闭：直接移除输入框与按钮，仅保留转账绑定提示
+          var locked = !!state.launched;
+          var bindForm = $('bind-form');
+          if (bindForm) bindForm.hidden = locked;
+          var bindHint = $('bind-hint');
+          if (bindHint) {
+            bindHint.textContent = locked ? tr('已上线，请向邀请人地址转账 0.01 ANT 完成绑定') : '';
+            bindHint.hidden = !locked;
+          }
+        }
+      }
+      renderInviteIdentity();
+      $('my-minted').textContent = fmt(state.myMinted);
+      $('mint-quota').textContent = fmt(mintQuota());
+      $('burn-balance').textContent = fmt(state.myAnt) + ' ANT';
+
+      $('my-reward').textContent = fmt(state.myReward, 2);
+      renderRewardPending();
+    }
+
+    /* ============================================================
+       四、铸造 / 销毁的实时估算
+       ============================================================ */
+    // 显示 / 清除输入框下方的错误提示（同时把输入框标红）
+    function setFieldError(errorId, input, msg) {
+      $(errorId).textContent = tr(msg);
+      $(errorId).hidden = false;
+      input.classList.add('input-error');
+    }
+    function clearFieldError(errorId, input) {
+      $(errorId).hidden = true;
+      input.classList.remove('input-error');
+    }
+
+    // 持币奖励「待分配」金额 + 距下次分配倒计时（满 100 万或满 24 小时任一条件触发）
+    var HOLDER_REWARD_THRESHOLD_ANT = 1000000;
+    var HOLDER_REWARD_WAIT_SECONDS = 86400;
+    function renderRewardPending() {
+      var pendingEl = $('reward-pending');
+      var cdEl = $('reward-countdown');
+      if (!pendingEl || !cdEl) return;
+      pendingEl.textContent = fmt(state.rewardPool, 2) + ' ANT';
+      if (!state.launched) { cdEl.textContent = '00:00:00'; return; }
+      if (state.rewardPool >= HOLDER_REWARD_THRESHOLD_ANT) { cdEl.textContent = tr('可分配'); return; }
+      var startedAt = Number(state.rewardRoundStartedAt || 0);
+      if (!startedAt) { cdEl.textContent = '00:00:00'; return; }
+      var left = startedAt + HOLDER_REWARD_WAIT_SECONDS - Math.floor(Date.now() / 1000);
+      if (left <= 0) { cdEl.textContent = tr('可分配'); return; }
+      var h = Math.floor(left / 3600);
+      var m = Math.floor((left % 3600) / 60);
+      var s = left % 60;
+      cdEl.textContent = [h, m, s].map(function (n) { return n < 10 ? '0' + n : '' + n; }).join(':');
+    }
+
+    function updateMint() {
+      var input = $('mint-shares');
+      var n = Math.floor(Number(input.value));   // 份数只取整数
+      var remain = MAX_SHARES - state.shares; // 曲线剩余份额
+      var maxN = Math.max(0, Math.min(mintQuota(), remain));   // 本次最多可铸
+
+      // 只做实时费率计算，红字校验等点按钮时才做
+      if (!input.value || n < 1 || n > maxN) {
+        $('mint-out').textContent = '—';
+        $('mint-cost').textContent = '—';
+      } else {
+        $('mint-out').textContent = fmt(curveAt(state.shares + n) - curveAt(state.shares)) + ' ANT';
+        $('mint-cost').textContent = fmt(n * PRICE_PER_SHARE, 2) + ' BNB';
+        clearFieldError('mint-error', input);   // 只有费率正常时才清红字
+      }
+
+      $('btn-mint').textContent = tr('确认铸造');
+    }
+
+    function updateBurn() {
+      var input = $('burn-kong');
+      var amount = Number(input.value);
+      var totalNow = curveAt(state.shares);          // 当前曲线累计 ANT
+
+      // 只做实时费率计算，红字校验等点按钮时才做
+      if (!input.value || amount <= 0 || amount > state.myAnt || amount > totalNow) {
+        $('burn-fee').textContent = '—';
+        $('burn-refund').textContent = '—';
+      } else {
+        var t = sharesForKong(Math.max(0, totalNow - amount));
+        var shares = Math.max(0, state.shares - t);
+        var gross = shares * PRICE_PER_SHARE;
+        var fee = gross * FEE_RATE;
+        $('burn-fee').textContent = fmt(fee, 4) + ' BNB';
+        $('burn-refund').textContent = fmt(gross - fee, 4) + ' BNB';
+        clearFieldError('burn-error', input);   // 只有费率正常时才清红字
+      }
+
+      $('btn-burn').textContent = tr('确认退款');
+    }
+
+    /* ============================================================
+       五、钱包连接（自动识别单个钱包，多钱包时让用户选择）
+       - TP 等钱包 App 内置浏览器：只会发现 1 个钱包 → 直接授权，不弹选择
+       - 电脑装了多个插件钱包：发现多个 → 弹出选择列表
+       - 手机普通浏览器没有钱包：给出提示
+       ============================================================ */
+    var discoveredWallets = [];   // EIP-6963 协议发现的钱包
+    var currentProvider = null;   // 当前已连接的钱包 provider
+
+    // 监听 EIP-6963 的钱包广播（支持多钱包共存，不会互相覆盖）
+    window.addEventListener('eip6963:announceProvider', function (e) {
+      var d = e.detail;
+      if (!d || !d.info) return;
+      var exists = discoveredWallets.some(function (w) {
+        return w.info.uuid === d.info.uuid;
+      });
+      if (!exists) discoveredWallets.push(d);
+    });
+    // 主动请求一次，让页面加载前就绪的钱包重新广播
+    window.dispatchEvent(new Event('eip6963:requestProvider'));
+
+    // 老式注入没有 EIP-6963 信息，按标记猜名字
+    function guessWalletName(p) {
+      if (p.isTokenPocket) return 'TokenPocket';
+      if (p.isMetaMask) return 'MetaMask';
+      if (p.isOkxWallet || p.isOKExWallet) return 'OKX Wallet';
+      if (p.isBinance) return 'Binance Web3';
+      if (p.isCoinbaseWallet) return 'Coinbase Wallet';
+      if (p.isBitKeep) return 'Bitget Wallet';
+      return tr('浏览器钱包');
+    }
+
+    // 统一整理成 [{ name, icon, provider }]
+    function getWallets() {
+      if (discoveredWallets.length) {
+        return discoveredWallets.map(function (w) {
+          return { name: w.info.name, icon: w.info.icon || '', provider: w.provider };
+        });
+      }
+      // 兜底：钱包不支持 EIP-6963 时读 window.ethereum
+      var eth = window.ethereum;
+      if (!eth) return [];
+      if (Array.isArray(eth.providers) && eth.providers.length) {
+        return eth.providers.map(function (p) {
+          return { name: guessWalletName(p), icon: '', provider: p };
+        });
+      }
+      return [{ name: guessWalletName(eth), icon: '', provider: eth }];
+    }
+
+    function shortAddr(addr) {
+      addr = String(addr || '');
+      return addr.length > 12 ? addr.slice(0, 6) + '…' + addr.slice(-6) : addr;
+    }
+
+    // 电脑端将说明段落的右边界锁定到第一行“抢先铸造”的“造”字
+    function syncOverviewTextBoundary() {
+      var desc = $('overview-desc');
+      var lead = desc.querySelector('.overview-lead');
+      if (window.matchMedia('(max-width: 880px)').matches) {
+        desc.style.width = '';
+        lead.style.whiteSpace = '';
+        return;
+      }
+      desc.style.width = 'auto';
+      lead.style.whiteSpace = 'nowrap';
+      var available = desc.parentNode.clientWidth;
+      var leadWidth = Math.ceil(lead.getBoundingClientRect().width);
+      if (leadWidth > 0) desc.style.width = Math.min(leadWidth, available) + 'px';
+      // 极端窄的桌面窗口不强制单行，避免文字溢出
+      if (leadWidth > available) lead.style.whiteSpace = 'normal';
+    }
+
+    function setWallet(addr) {
+      var next = addr || null;
+      var changed = state.wallet !== next;
+      state.wallet = next;
+      if (changed) {
+        state.agentAuthorized = false;
+        state.agentAddr = '';
+        state.passBound = false;
+        state.passDeclaration = null;
+        state.cap = 0;
+        updateAgentStatus();
+      }
+
+      if (state.wallet) {
+        $('wallet-addr').textContent = shortAddr(state.wallet);
+        $('wallet-addr').hidden = false;
+        $('btn-connect').hidden = true;
+        $('btn-disconnect').hidden = false;
+      } else {
+        $('wallet-addr').hidden = true;
+        var bnbEl2 = $('wallet-bnb');
+        if (bnbEl2) bnbEl2.textContent = '—';
+        var burnBnbEl2 = $('burn-bnb');
+        if (burnBnbEl2) burnBnbEl2.textContent = '—';
+        $('btn-connect').hidden = false;
+        $('btn-disconnect').hidden = true;
+      }
+    }
+
+    // 绑定当前钱包的账户变化 / 网络变化
+    function bindProvider(provider) {
+      if (!provider || !provider.on) return;
+      provider.on('accountsChanged', function (accounts) {
+        setWallet(accounts && accounts.length ? accounts[0] : null);
+        refreshChain();
+      });
+      provider.on('chainChanged', function (chainId) {
+        if (String(chainId).toLowerCase() !== ANT_CONFIG.chainHex) {
+          toast(tr('建议切换到') + ' ' + ANT_CONFIG.chainName + '（Chain ID ' + ANT_CONFIG.chainId + '）');
+        }
+      });
+    }
+
+    // 用指定的钱包发起连接
+    function connectWith(wallet) {
+      wallet.provider.request({ method: 'eth_requestAccounts' })
+        .then(function (accounts) {
+          if (!accounts || !accounts.length) {
+            toast(tr('未获取到钱包账户'));
+            return;
+          }
+          currentProvider = wallet.provider;
+          state.mode = 'eoa'; // 第二栏：普通钱包直接签名
+          bindProvider(wallet.provider);
+          setWallet(accounts[0]);
+          state.agentAddr = '';
+          closeWalletPicker();
+          refreshChain();
+          if (typeof connectWallet._onConnected === 'function') {
+            var cb = connectWallet._onConnected;
+            connectWallet._onConnected = null;
+            cb();
+          }
+        })
+        .catch(function () { /* 用户取消或连接失败，静默 */ });
+    }
+
+    // 点击“连接钱包”：主网/测试网统一只选择普通钱包。
+    function connectWallet(onConnected) {
+      connectWallet._onConnected = onConnected || null;
+      var wallets = getWallets();
+      // 手机钱包内置浏览器（如 TP）通常只注入一个 provider：直接连接，不弹选择框
+      // 只有检测到多个钱包（电脑端装了多个插件）时才让用户选择
+      if (wallets.length === 1) {
+        connectWith(wallets[0]);
+        return;
+      }
+      openWalletPicker(wallets);
+    }
+
+    /* ---------- 钱包选择弹层 ---------- */
+    // 生成一个钱包选项（名称 + 说明 + 可选标签）
+    function makeWalletItem(opt) {
+      var btn = document.createElement('button');
+      btn.className = 'wallet-item';
+      btn.type = 'button';
+
+      if (opt.icon) {
+        var img = document.createElement('img');
+        img.src = opt.icon;
+        img.alt = opt.name;
+        btn.appendChild(img);
+      } else {
+        var ph = document.createElement('span');
+        ph.className = 'wallet-fallback';
+        ph.textContent = opt.letter || (opt.name || 'W').charAt(0).toUpperCase();
+        btn.appendChild(ph);
+      }
+
+      var meta = document.createElement('span');
+      meta.className = 'wallet-meta';
+
+      var nameRow = document.createElement('span');
+      nameRow.className = 'wallet-name';
+      var name = document.createElement('span');
+      name.textContent = opt.name;
+      nameRow.appendChild(name);
+
+      if (opt.tag) {
+        var tag = document.createElement('span');
+        tag.className = 'wallet-tag';
+        tag.textContent = opt.tag;
+        nameRow.appendChild(tag);
+      }
+      meta.appendChild(nameRow);
+
+      if (opt.sub) {
+        var sub = document.createElement('span');
+        sub.className = 'wallet-sub';
+        sub.textContent = opt.sub;
+        meta.appendChild(sub);
+      }
+      btn.appendChild(meta);
+
+      btn.addEventListener('click', opt.onClick);
+      return btn;
+    }
+
+    function openWalletPicker(wallets) {
+      var list = $('wallet-list');
+      list.innerHTML = '';
+
+      // 只列出当前环境检测到的普通钱包（TP / 插件钱包）。
+      wallets.forEach(function (w) {
+        list.appendChild(makeWalletItem({
+          name: w.name || tr('未命名钱包'),
+          icon: w.icon,
+          onClick: function () { connectWith(w); }
+        }));
+      });
+
+      if (!wallets.length) {
+        var note = document.createElement('p');
+        note.className = 'wallet-empty';
+        note.textContent = tr('未检测到钱包，请在钱包 App 内置浏览器中打开');
+        list.appendChild(note);
+      }
+
+      rememberModalFocus();
+      $('wallet-modal').hidden = false;
+      var focusTarget = list.querySelector('.wallet-item') || $('wallet-modal').querySelector('.modal-close');
+      if (focusTarget) focusTarget.focus();
+    }
+
+    /* ---------- AntAgentPass 绑定、验证与领取向导 ---------- */
+    var passBusy = false;
+    // ① 步骤的初始结构：进入转账步骤会删除，回到①时按此恢复
+    var AGENT_STEP_ONE_HTML = $('agent-step-one') ? $('agent-step-one').outerHTML : '';
+    var AGENT_SECURITY_HTML = $('pass-security-note') ? $('pass-security-note').outerHTML : '';
+
+    // 确保①步骤的结构存在（②步骤删除后，重新打开或回到①时恢复）
+    function ensureAgentStepOne() {
+      if (!$('agent-step-one') && AGENT_STEP_ONE_HTML) {
+        $('agent-verify-result').insertAdjacentHTML('beforebegin', AGENT_STEP_ONE_HTML);
+      }
+      if (!$('pass-security-note') && AGENT_SECURITY_HTML) {
+        $('agent-verify-result').insertAdjacentHTML('afterend', AGENT_SECURITY_HTML);
+      }
+    }
+
+    function openAgentAuth() {
+      // 已完成认证：验证流程结束，不再打开认证弹窗
+      if (state.agentAuthorized) return;
+      if (!state.wallet) { connectWallet(openAgentAuth); return; }
+      if (!HAS_PASS || !passRead) { toast(tr('RPC 异常，稍后重试')); return; }
+      // 先同步链上状态：刚连接的钱包若已持有身份，不再打开弹窗
+      refreshPassState().then(function () {
+        if (state.agentAuthorized) return;
+        showAgentAuth();
+      });
+    }
+
+    function showAgentAuth() {
+      ensureAgentStepOne();
+      $('agent-addr-input').value = state.agentAddr || '';
+      setPassResult('');
+      clearFieldError('agent-addr-error', $('agent-addr-input'));
+      rememberModalFocus();
+      $('agent-modal').hidden = false;
+      var focusEl = $('agent-addr-input');
+      if (focusEl && !focusEl.disabled) focusEl.focus();
+      else {
+        var closeBtn = $('agent-modal').querySelector('.modal-close');
+        if (closeBtn) closeBtn.focus();
+      }
+      renderPassWizard();
+    }
+    function closeAgentAuth() {
+      var modal = $('agent-modal');
+      if (modal.hidden) return;
+      modal.hidden = true;
+      restoreModalFocus();
+    }
+
+    // 认证弹窗的状态提示：过程/成功为灰色，出错才变红
+    function setPassResult(msg, isError) {
+      var el = $('agent-verify-result');
+      if (!el) return;
+      el.textContent = msg;
+      el.classList.toggle('is-error', !!isError);
+    }
+
+
+    function updateAgentStatus() {
+      $('agent-badge').hidden = !state.agentAuthorized;
+      $('agent-badge').textContent = tr('身份 NFT 已持有');
+      // 折叠导航里的 BSC 认证按钮：按认证状态切换文案与颜色
+      var navBtn = document.querySelector('.quick-nav-item[data-nav="agent"]');
+      if (navBtn) {
+        navBtn.textContent = state.agentAuthorized ? tr('BSC 已验证') : tr('BSC 未验证');
+        navBtn.classList.toggle('is-verified', !!state.agentAuthorized);
+        navBtn.classList.toggle('is-unverified', !state.agentAuthorized);
+      }
+    }
+
+    function renderPassWizard() {
+      // 链上状态变为已认证后自动关闭弹窗，避免停留在空白面板
+      if (state.agentAuthorized) { closeAgentAuth(); return; }
+      // 转账完成后链上申报记录已删除，用本次会话快照保持②面板金额、有效期可见
+      var snapshot = state.passBound && state.lastDeclarationWallet === state.wallet ? state.lastDeclaration : null;
+      var declaration = state.passDeclaration || snapshot;
+      var expired = !!declaration && declaration.expiresAt * 1000 <= Date.now();
+      // ②：已申报未过期；③（转账已验证待授权）合并进②，共用同一面板
+      var paymentStep = !!declaration && !expired && !state.agentAuthorized;
+      var boundStep = state.passBound && !state.agentAuthorized;
+      var showPayment = paymentStep || boundStep;
+      // ① / ② 二态互斥：只有①显示地址与输入，进入②后直接从页面删除
+      var showStepOne = (!declaration || expired) && !state.passBound && !state.agentAuthorized;
+      if (showStepOne) {
+        ensureAgentStepOne();
+      } else {
+        var stepOne = $('agent-step-one');
+        if (stepOne) stepOne.remove();
+        var securityNote = $('pass-security-note');
+        if (securityNote) securityNote.remove();
+      }
+      var input = $('agent-addr-input');
+      var walletAddrEl = $('pass-wallet-addr');
+      if (walletAddrEl) walletAddrEl.textContent = state.wallet || tr('未连接钱包');
+      if (input) {
+        if (state.agentAddr && document.activeElement !== input) input.value = state.agentAddr;
+        input.disabled = state.passBound || state.agentAuthorized;
+      }
+      $('pass-declare-actions').hidden = state.agentAuthorized;
+      $('btn-agent-confirm').hidden = !showStepOne;   // 「下一步」只在①显示
+      $('btn-refresh-pass').hidden = !paymentStep;    // 「刷新链上状态」只待转账时显示
+      $('pass-payment-panel').hidden = !showPayment;
+      // 转账已完成时金额、有效期仍在原位置显示，提示紧跟在金额下方
+      $('btn-claim-pass').hidden = !state.passBound || state.agentAuthorized;
+      $('btn-agent-confirm').disabled = passBusy;
+      $('btn-claim-pass').disabled = passBusy;
+
+      $('pass-contract-address').textContent = shortAddr(ANT_CONFIG.passAddress) || '—';
+      if (declaration) {
+        $('pass-payment-amount').textContent = declaration.amount;
+        $('pass-expiry').classList.toggle('is-warn', expired);
+        $('pass-expiry').textContent = expired
+          ? tr('验证过期，请从头开始。')
+          : tr('有效期') + langColon() + new Date(declaration.expiresAt * 1000).toLocaleString();
+        if (!state.passBound) {
+          // 过期回到①时在输入框下方提示原因，正常②步骤不显示顶部提示
+          setPassResult(expired ? tr('验证过期，请从头开始。') : '', expired);
+        }
+      } else {
+        $('pass-payment-amount').textContent = '—';
+        $('pass-expiry').classList.remove('is-warn');
+        $('pass-expiry').textContent = '';
+      }
+      // 已绑定时顶部不再显示过程提示，授权提示放在面板内
+      if (state.passBound) setPassResult('');
+      $('pass-claim-hint').hidden = !boundStep;
+    }
+
+    // 仅从链上恢复状态，不依赖后端或 localStorage；切换 App、刷新页面后仍可继续。
+    function refreshPassState() {
+      var wallet = state.wallet;
+      if (!passRead || !isAddr(wallet)) {
+        state.agentAuthorized = false;
+        state.passBound = false;
+        state.passDeclaration = null;
+        state.lastDeclaration = null;
+        state.lastDeclarationWallet = null;
+        state.agentAddr = '';
+        updateAgentStatus();
+        renderPassWizard();
+        updateMint();
+        return Promise.resolve();
+      }
+      return Promise.all([
+        passRead.balanceOf(wallet),
+        passRead.walletToAgent(wallet),
+        passRead.declarationOf(wallet)
+      ]).then(function (result) {
+        if (state.wallet !== wallet) return;
+        var boundAgent = result[1];
+        var raw = result[2];
+        state.agentAuthorized = num(result[0]) > 0;
+        state.passBound = String(boundAgent).toLowerCase() !== ethersLib.ZeroAddress.toLowerCase();
+        state.passDeclaration = raw && String(raw.agent).toLowerCase() !== ethersLib.ZeroAddress.toLowerCase()
+          ? {
+              agent: raw.agent,
+              amount: ethersLib.formatEther(raw.amount),
+              expiresAt: num(raw.expiresAt)
+            }
+          : null;
+        state.agentAddr = state.passBound
+          ? boundAgent
+          : (state.passDeclaration ? state.passDeclaration.agent : '');
+        // 链上会在绑定成功后删除申报记录，这里保留快照供②面板显示金额与有效期
+        if (state.passDeclaration) {
+          state.lastDeclaration = state.passDeclaration;
+          state.lastDeclarationWallet = wallet;
+        }
+        updateAgentStatus();
+        renderPassWizard();
+        updateMint();
+        return true;
+      }).catch(function () {
+        if (!$('agent-modal').hidden) {
+          setPassResult(tr('链上状态读取失败，请稍后刷新重试。'), true);
+        }
+        return false;
+      });
+    }
+
+    // 链上常见错误本地化：只映射已知错误，未知错误保留原文
+    function friendlyError(e) {
+      var msg = (e && (e.shortMessage || e.reason || e.message)) || String(e);
+      if (/user rejected|denied|action_rejected/i.test(msg)) return tr('已在钱包中取消');
+      if (/insufficient funds|insufficient balance/i.test(msg)) return tr('钱包 BNB 余额不足');
+      if (/gas required exceeds allowance|out of gas|gas limit/i.test(msg)) return tr('Gas 不足，请降低数量或稍后重试');
+      if (/nonce too low|replacement transaction underpriced/i.test(msg)) return tr('交易冲突，请稍后重试');
+      if (/failed to fetch|network|timeout|timed out/i.test(msg)) return tr('网络异常，请检查网络后重试');
+      if (/execution reverted/i.test(msg)) return tr('交易被合约拒绝，请检查输入');
+      return msg;
+    }
+
+    function passErrorMessage(e) {
+      return friendlyError(e);
+    }
+
+    // ① 验证 A 的官方 Agent ID，并由当前普通地址 W 签名申报。
+    $('btn-agent-confirm').addEventListener('click', async function () {
+      var input = $('agent-addr-input');
+      var addr = (input.value || '').trim();
+      // 弹窗期间钱包被断开：关闭弹窗直接重新连接，连上后回到本弹窗
+      if (!state.wallet || !currentProvider) { closeAgentAuth(); connectWallet(openAgentAuth); return; }
+      if (!isAddr(addr)) { setFieldError('agent-addr-error', input, tr('请输入合法的 0x 地址')); return; }
+      if (addr.toLowerCase() === state.wallet.toLowerCase()) {
+        setFieldError('agent-addr-error', input, tr('验证地址不能与当前地址相同'));
+        return;
+      }
+      clearFieldError('agent-addr-error', input);
+      passBusy = true;
+      renderPassWizard();
+      try {
+        setPassResult(tr('正在查询链上状态…'));
+        var queryStart = Date.now();
+        var chainState, readError = null;
+        try {
+          // 并行查询：是否持有官方 Agent ID + 该 Agent 已绑定的普通地址
+          chainState = await Promise.all([
+            checkAgentId(addr),
+            passRead.agentToWallet(addr)
+          ]);
+        } catch (readErr) {
+          readError = readErr;
+        }
+        // 「正在查询链上状态…」统一停留满 3 秒，成功与失败都一样
+        var remain = 3000 - (Date.now() - queryStart);
+        if (remain > 0) {
+          await new Promise(function (resolve) { setTimeout(resolve, remain); });
+        }
+        if ($('agent-modal').hidden) return;   // 等待期间用户已关闭弹窗则中止
+        if (readError) {
+          setPassResult(tr('链上状态读取失败，请稍后重试。'), true);
+          return;
+        }
+        // 已被使用过的 Agent 地址直接拦截，不进入钱包签名
+        if (chainState[1] && chainState[1] !== ethersLib.ZeroAddress) {
+          setPassResult(tr('该地址已被使用，请更换为未使用的地址。'), true);
+          return;
+        }
+        if (!chainState[0]) {
+          setPassResult(tr('该地址不符合规则，无法认证。'), true);
+          return;
+        }
+        setPassResult(tr('链上验证通过，请继续进行链上确认'));
+        var signer = await new ethersLib.BrowserProvider(currentProvider).getSigner();
+        var pass = new ethersLib.Contract(ANT_CONFIG.passAddress, PASS_ABI, signer);
+        var tx = await pass.declareBinding(ethersLib.getAddress(addr));
+        setPassResult(tr('验证交易已发送，等待链上确认…'));
+        await tx.wait();
+        state.agentAddr = ethersLib.getAddress(addr);
+        await refreshPassState();
+      } catch (e) {
+        setPassResult(tr('验证失败') + langColon() + passErrorMessage(e), true);
+      } finally {
+        passBusy = false;
+        renderPassWizard();
+      }
+    });
+
+    // ③ Agent 验证款已登记并退款后，由 W 支付 Gas 领取 NFT。
+    $('btn-claim-pass').addEventListener('click', async function () {
+      // 弹窗期间钱包被断开：关闭弹窗直接重新连接，连上后回到本弹窗
+      if (!state.wallet || !currentProvider) { closeAgentAuth(); connectWallet(openAgentAuth); return; }
+      passBusy = true;
+      renderPassWizard();
+      try {
+        var signer = await new ethersLib.BrowserProvider(currentProvider).getSigner();
+        var pass = new ethersLib.Contract(ANT_CONFIG.passAddress, PASS_ABI, signer);
+        var tx = await pass.claimPass();
+        await tx.wait();
+        toast(tr('恭喜验证成功'));
+        await refreshPassState();
+        refreshChain();
+      } catch (e) {
+        setPassResult(tr('确认授权失败') + langColon() + passErrorMessage(e), true);
+      } finally {
+        passBusy = false;
+        renderPassWizard();
+      }
+    });
+
+    $('btn-refresh-pass').addEventListener('click', async function () {
+      var btn = this;
+      if (btn.dataset.busy === '1') return;
+      btn.dataset.busy = '1';
+      btn.disabled = true;
+      btn.classList.remove('is-refresh-ok', 'is-refresh-error');
+      btn.classList.add('is-refreshing');
+      var ok = await refreshPassState();
+      btn.classList.remove('is-refreshing');
+      btn.disabled = false;
+      btn.dataset.busy = '';
+      if (ok === false) {
+        // 刷新失败：保持另一种颜色，直到下次刷新成功
+        btn.classList.add('is-refresh-error');
+      } else {
+        btn.classList.add('is-refresh-ok');
+        setTimeout(function () {
+          btn.classList.remove('is-refresh-ok');
+          btn.classList.remove('is-refresh-error');
+        }, 900);
+      }
+    });
+    $('btn-copy-pass-address').addEventListener('click', function () {
+      var btn = this;
+      if (!ANT_CONFIG.passAddress) return;
+      copyText(ANT_CONFIG.passAddress, '', function () { flashCopyFeedback(btn); });
+    });
+    $('btn-copy-pass-amount').addEventListener('click', function () {
+      var btn = this;
+      var amount = state.passDeclaration && state.passDeclaration.amount;
+      if (amount) copyText(amount, '', function () { flashCopyFeedback(btn); });
+    });
+
+    $('agent-modal').addEventListener('click', function (e) {
+      if (e.target.closest('[data-close-agent]')) closeAgentAuth();
+    });
+
+    function closeWalletPicker() {
+      var modal = $('wallet-modal');
+      if (modal.hidden) return;
+      modal.hidden = true;
+      restoreModalFocus();
+    }
+
+    // 关闭弹层：点遮罩、点 ×、按 Esc
+    $('wallet-modal').addEventListener('click', function (e) {
+      if (e.target.closest('[data-close-modal]')) closeWalletPicker();
+    });
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape') {
+        // 只关闭最上层弹窗
+        if (!$('confirm-modal').hidden) { resolveConfirm(false); return; }
+        if (!$('toast-modal').hidden) { closeToast(); return; }
+        if (!$('agent-modal').hidden) { closeAgentAuth(); return; }
+        closeWalletPicker();
+      }
+    });
+
+    /* ============================================================
+       六、复制与轻提示
+       ============================================================ */
+    // 弹窗焦点：打开时记录来源并聚焦，关闭时归还
+    var modalReturnFocus = null;
+    function rememberModalFocus() { modalReturnFocus = document.activeElement; }
+    function restoreModalFocus() {
+      var el = modalReturnFocus;
+      modalReturnFocus = null;
+      if (el && el.focus) { try { el.focus(); } catch (err) {} }
+    }
+    function toast(msg) {
+      var modal = $('toast-modal');
+      if (modal.hidden) rememberModalFocus();
+      $('toast-msg').textContent = tr(msg);
+      modal.hidden = false;
+      var ok = $('toast-confirm');
+      if (ok) ok.focus();
+    }
+    function closeToast() {
+      var modal = $('toast-modal');
+      if (modal.hidden) return;
+      modal.hidden = true;
+      restoreModalFocus();
+    }
+
+    /* ---------- 站内确认弹窗：Promise 风格，返回 true/false ---------- */
+    var confirmResolve = null;
+    function showConfirm(opts) {
+      return new Promise(function (resolve) {
+        confirmResolve = resolve;
+        $('confirm-title').textContent = tr(opts.title || '请确认');
+        $('confirm-message').textContent = opts.message || '';
+        $('confirm-ok').textContent = tr(opts.okText || '确认');
+        $('confirm-cancel').textContent = tr('取消');
+        rememberModalFocus();
+        $('confirm-modal').hidden = false;
+        $('confirm-ok').focus();
+      });
+    }
+    function resolveConfirm(value) {
+      if (!confirmResolve) return;
+      var resolve = confirmResolve;
+      confirmResolve = null;
+      $('confirm-modal').hidden = true;
+      restoreModalFocus();
+      resolve(value);
+    }
+    (function () {
+      var modal = $('confirm-modal');
+      modal.addEventListener('click', function (e) {
+        if (e.target.hasAttribute('data-close-confirm')) resolveConfirm(false);
+      });
+      $('confirm-cancel').addEventListener('click', function () { resolveConfirm(false); });
+      $('confirm-ok').addEventListener('click', function () { resolveConfirm(true); });
+    })();
+    // 提交中锁定按钮：防重复提交，完成后恢复
+    function setBtnBusy(btn, busy) {
+      if (!btn) return;
+      if (busy) {
+        if (btn.dataset.busy === '1') return;
+        btn.dataset.busy = '1';
+        btn.dataset.label = btn.textContent;
+        btn.textContent = tr('处理中…');
+        btn.disabled = true;
+      } else {
+        delete btn.dataset.busy;
+        if (btn.dataset.label != null) {
+          btn.textContent = btn.dataset.label;
+          delete btn.dataset.label;
+        }
+        btn.disabled = false;
+      }
+    }
+    // 轻提示：底部浮层，2.2 秒后自动消失，不打断操作
+    // 交易广播提示统一文案（铸造/退款/领取/绑定共用）
+    var TX_SENT_MSG = '交易已发送，等待确认…';
+    var liteTimer = null;
+    function liteToast(msg) {
+      var el = $('lite-toast');
+      el.textContent = tr(msg);
+      el.classList.add('is-show');
+      if (liteTimer) clearTimeout(liteTimer);
+      liteTimer = setTimeout(function () { el.classList.remove('is-show'); }, 2200);
+    }
+    // 友情提示弹窗：点「确认」或遮罩关闭
+    (function () {
+      var modal = $('toast-modal');
+      var close = function () { closeToast(); };
+      modal.addEventListener('click', function (e) {
+        if (e.target.hasAttribute('data-close-modal')) close();
+      });
+      $('toast-confirm').addEventListener('click', close);
+    })();
+
+    function copyText(text, msg, onDone) {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text)
+          .then(function () { if (msg) toast(msg); if (onDone) onDone(); })
+          .catch(function () { fallbackCopy(text, msg, onDone); });
+      } else {
+        fallbackCopy(text, msg, onDone);
+      }
+    }
+
+    // 旧浏览器 / 非 https 环境下的复制兜底
+    function fallbackCopy(text, msg, onDone) {
+      var ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand('copy');
+        if (msg) toast(msg);
+        if (onDone) onDone();
+      } catch (e) {
+        toast(tr('复制失败，请手动复制'));
+      }
+      document.body.removeChild(ta);
+    }
+
+    // 复制统一反馈：图标变对勾 / 文字按钮变“已复制”，1.5 秒后还原，不弹提示
+    function flashCopyFeedback(btn) {
+      if (!btn || btn.dataset.copied === '1') return;
+      btn.dataset.copied = '1';
+      var origin = btn.innerHTML;
+      if (btn.querySelector('svg')) {
+        btn.innerHTML = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>';
+      } else {
+        btn.textContent = tr('已复制');
+      }
+      btn.classList.add('is-copied');
+      setTimeout(function () {
+        btn.innerHTML = origin;
+        btn.classList.remove('is-copied');
+        delete btn.dataset.copied;
+      }, 1500);
+    }
+
+    /* ============================================================
+       七、事件绑定
+       ============================================================ */
+    // 左侧：铸造 / 退款 Tab；仅控制左栏，不影响右侧邀请
+    var tabs = document.querySelectorAll('.mint-left .tab');
+    Array.prototype.forEach.call(tabs, function (tab) {
+      tab.addEventListener('click', function () {
+        Array.prototype.forEach.call(tabs, function (t) {
+          t.classList.remove('is-active');
+          t.setAttribute('aria-selected', 'false');
+        });
+        tab.classList.add('is-active');
+        tab.setAttribute('aria-selected', 'true');
+
+        var isMint = tab.getAttribute('data-tab') === 'mint';
+        $('panel-mint').hidden = !isMint;
+        $('panel-burn').hidden = isMint;
+        // 切换时重算估算值（退款面板启动时 hidden，updateBurn 从未跑过）
+        if (isMint) updateMint(); else updateBurn();
+      });
+    });
+
+
+    // 输入实时估算
+    $('mint-shares').addEventListener('input', function () {
+      this.dataset.touched = '1';
+      updateMint();
+    });
+    $('burn-kong').addEventListener('input', function () {
+      this.dataset.touched = '1';
+      updateBurn();
+    });
+
+    // 份数步进器：左减右加，范围 1 ~ min(可铸造份数, 曲线剩余份额)
+    function stepShares(delta) {
+      var input = $('mint-shares');
+      var v = Math.floor(Number(input.value));
+      if (!isFinite(v) || v < 1) v = 1;
+
+      var remain = MAX_SHARES - state.shares;
+      var max = Math.max(1, Math.min(mintQuota(), remain));
+
+      input.value = Math.min(max, Math.max(1, v + delta));
+      updateMint();
+    }
+    $('mint-minus').addEventListener('click', function () { stepShares(-1); });
+    $('mint-plus').addEventListener('click', function () { stepShares(1); });
+
+    // 手动输入后刷新校验提示（不再静默改数值，超限直接提示）
+    $('mint-shares').addEventListener('change', updateMint);
+
+    // 销毁数量右侧的“最大”按钮：一键填入钱包余额
+    $('burn-max').addEventListener('click', function () {
+      $('burn-kong').value = state.myAnt;
+      updateBurn();
+    });
+
+    // 连接 / 断开
+    $('btn-connect').addEventListener('click', connectWallet);
+    $('btn-disconnect').addEventListener('click', function () {
+      currentProvider = null;
+      setWallet(null);
+      state.agentAddr = '';
+      state.agentAuthorized = false;
+      state.mode = 'eoa';
+      state.cap = 0;
+      updateAgentStatus();
+      refreshPassState();
+    });
+
+    // 铸造：主网/测试网统一由持有 AntAgentPass 的普通地址 W 直接签名。
+    $('btn-mint').addEventListener('click', function () {
+      var btn = this;
+      if (btn.dataset.busy === '1') return;
+      var addr = currentUserAddress();
+      if (!addr) {
+        connectWallet();
+        return;
+      }
+      if (!HAS_TOKEN) { toast(tr('RPC 异常，稍后重试')); return; }
+      if (!HAS_PASS || !passRead) { toast(tr('RPC 异常，稍后重试')); return; }
+      if (!state.agentAuthorized) {
+        toast(tr('请先完成 Binance Agent ID 授权'));
+        return;
+      }
+      var mintInput = $('mint-shares');
+      var n = Math.floor(Number(mintInput.value));
+      var remain = MAX_SHARES - state.shares;
+      var maxN = Math.max(0, Math.min(mintQuota(), remain));
+      if (!mintInput.value || !isFinite(n) || n < 1) {
+        setFieldError('mint-error', mintInput, tr('至少铸造 1 份，请重新输入'));
+        return;
+      }
+      if (n > maxN) {
+        setFieldError('mint-error', mintInput, tr('最大可铸造') + ' ' + fmt(maxN) + ' ' + tr('份，请重新输入'));
+        return;
+      }
+
+      if (!currentProvider || !ethersLib) { connectWallet(); return; }
+      setBtnBusy(btn, true);
+      new ethersLib.BrowserProvider(currentProvider).getSigner().then(function (signer) {
+        var c = new ethersLib.Contract(ANT_CONFIG.contractAddress, ANT_ABI, signer);
+        return c.getFunction('mint(uint256)')(n, { value: mintValueWei(n) });
+      }).then(function (tx) {
+        liteToast(tr(TX_SENT_MSG));
+        return tx.wait();
+      }).then(function () {
+        liteToast(tr('铸造成功'));
+        refreshChain();
+        setBtnBusy(btn, false);
+      }).catch(function (e) {
+        toast(tr('铸造失败') + langColon() + friendlyError(e));
+        setBtnBusy(btn, false);
+      });
+    });
+
+    // 销毁：用浏览器钱包真实签名
+    $('btn-burn').addEventListener('click', function () {
+      var btn = this;
+      if (btn.dataset.busy === '1') return;
+      var addr = currentUserAddress();
+      if (!addr) { connectWallet(); return; }
+      var burnInput = $('burn-kong');
+      var rawAmt = String(burnInput.value || '').trim();
+      var amount = Number(rawAmt);
+      var totalNow = curveAt(state.shares);
+      if (!burnInput.value || !isFinite(amount) || amount <= 0) {
+        setFieldError('burn-error', burnInput, tr('请输入要退款的 ANT 数量'));
+        return;
+      }
+      if (amount > state.myAnt) {
+        setFieldError('burn-error', burnInput, tr('超出钱包余额，请重新输入'));
+        return;
+      }
+      if (amount > totalNow) {
+        setFieldError('burn-error', burnInput, tr('超出曲线可退款总量'));
+        return;
+      }
+
+      var weiAmt;
+      try { weiAmt = ethersLib.parseEther(rawAmt); } catch (e) { toast(tr('数量异常')); return; }
+
+      if (!canSignDirectly() || !ethersLib) { connectWallet(); return; }
+      setBtnBusy(btn, true);
+      new ethersLib.BrowserProvider(currentProvider).getSigner().then(function (signer) {
+        var c = new ethersLib.Contract(ANT_CONFIG.contractAddress, ANT_ABI, signer);
+        return c.exit(weiAmt);
+      }).then(function (tx) { liteToast(tr(TX_SENT_MSG)); return tx.wait(); })
+      .then(function () { liteToast(tr('退款成功')); refreshChain(); setBtnBusy(btn, false); })
+      .catch(function (e) { toast(tr('退款失败') + langColon() + friendlyError(e)); setBtnBusy(btn, false); });
+    });
+
+    // 领取持币奖励：用浏览器钱包真实签名
+    $('btn-claim').addEventListener('click', function () {
+      var btn = this;
+      if (btn.dataset.busy === '1') return;
+      var addr = currentUserAddress();
+      if (!addr) { connectWallet(); return; }
+      if (state.myReward <= 0) { toast(tr('当前没有可领取的奖励')); return; }
+
+      if (!canSignDirectly() || !ethersLib) { connectWallet(); return; }
+      setBtnBusy(btn, true);
+      new ethersLib.BrowserProvider(currentProvider).getSigner().then(function (signer) {
+        var c = new ethersLib.Contract(ANT_CONFIG.contractAddress, ANT_ABI, signer);
+        return c.claimHolderReward();
+      }).then(function (tx) { liteToast(tr(TX_SENT_MSG)); return tx.wait(); })
+      .then(function () { liteToast(tr('领取成功')); refreshChain(); setBtnBusy(btn, false); })
+      .catch(function (e) { toast(tr('领取失败') + langColon() + friendlyError(e)); setBtnBusy(btn, false); });
+    });
+
+    // 所有带 data-copy 的按钮统一处理：静默复制 + 按钮自身反馈
+    document.addEventListener('click', function (e) {
+      var el = e.target.closest('[data-copy]');
+      if (!el) return;
+      var text = (el.getAttribute('data-copy') || '').trim();
+      if (!text) return; // 未连接钱包 / 合约未部署时，忽略空内容复制
+      copyText(text, '', function () { flashCopyFeedback(el); });
+    });
+
+    /* ---------- 绑定邀请人 ---------- */
+
+    // 邀请链接缩略：前 12 位 + 后 6 位，中间省略（复制仍使用完整链接）
+    function shortLink(url) {
+      if (!url) return '—';
+      return url.length > 18 ? url.slice(0, 12) + '…' + url.slice(-6) : url;
+    }
+
+    // 邀请地址 / 链接 / 复制按钮 跟随当前钱包（无后端，邀请码即钱包地址）
+    function renderInviteIdentity() {
+      var addr = state.wallet || '';
+      var base = location.protocol === 'file:'
+        ? 'https://ant-agent.pages.dev/'
+        : location.origin + location.pathname.replace(/index\.html$/, '');
+      var link = addr ? base + '?ref=' + addr : '';
+      $('invite-code').textContent = addr ? shortAddr(addr) : '—';
+      var codeBtn = $('invite-code').nextElementSibling;
+      if (codeBtn && codeBtn.setAttribute) codeBtn.setAttribute('data-copy', addr);
+      $('invite-link').textContent = link ? shortLink(link) : '—';
+      $('btn-copy-invite').setAttribute('data-copy', link);
+    }
+
+    $('btn-bind').addEventListener('click', async function () {
+      var btn = this;
+      if (btn.dataset.busy === '1') return;
+      // 绑定邀请人：链上 bindReferrer，合约要求调用者已持有 AntAgentPass
+      if (!state.agentAuthorized) {
+        // 未认证时直接进入身份向导（未连钱包会先拉起钱包连接），不额外提示
+        openAgentAuth();
+        return;
+      }
+
+      var input = $('bind-code');
+      var addr = (input.value || '').trim();
+      // 通过邀请链接自动填入时，输入框里是缩略地址，绑定要用完整地址
+      if (input.dataset.ref && addr === shortAddr(input.dataset.ref)) addr = input.dataset.ref;
+      if (!isAddr(addr)) {
+        setFieldError('bind-error', input, tr('请输入合法的邀请人钱包地址'));
+        return;
+      }
+      if (state.wallet && addr.toLowerCase() === state.wallet.toLowerCase()) {
+        setFieldError('bind-error', input, tr('不能绑定自己'));
+        return;
+      }
+      if (!currentProvider || !ethersLib) { connectWallet(); return; }
+
+      clearFieldError('bind-error', input);
+      var target = ethersLib.getAddress(addr);
+
+      setBtnBusy(btn, true);
+      try {
+        // 预检：邀请人必须已持有 AntAgentPass（合约同样强制，这里提前提示避免白付 gas）
+        try {
+          var reader = new ethersLib.Contract(
+            ANT_CONFIG.contractAddress,
+            ANT_ABI,
+            new ethersLib.BrowserProvider(currentProvider)
+          );
+          var inviterVerified = await reader.hasAgentId(target);
+          if (!inviterVerified) {
+            setFieldError('bind-error', input, tr('该地址未通过身份验证（未持有 Agent ID 凭证）'));
+            return;
+          }
+        } catch (precheckErr) {
+          // 预检失败不阻断，最终以合约判定为准
+        }
+
+        var confirmed = await showConfirm({
+          title: '请确认',
+          message: tr('确认绑定邀请人？') + '\n' + target + '\n\n' + tr('绑定后不可更改。'),
+          okText: '确认绑定'
+        });
+        if (!confirmed) return;
+
+        var signer = await new ethersLib.BrowserProvider(currentProvider).getSigner();
+        var c = new ethersLib.Contract(ANT_CONFIG.contractAddress, ANT_ABI, signer);
+        var tx = await c.bindReferrer(target);
+        liteToast(tr(TX_SENT_MSG));
+        await tx.wait();
+        liteToast(tr('绑定成功'));
+        refreshChain();
+      } catch (e) {
+        setFieldError('bind-error', input, tr('绑定失败') + langColon() + friendlyError(e));
+      } finally {
+        setBtnBusy(btn, false);
+      }
+    });
+
+    /* ============================================================
+       八、初始化
+       ============================================================ */
+    function init() {
+      // 上线后直接隐藏「铸造 / 销毁 + 邀请」整张卡片
+      // 说明：邀请绑定只在铸造期有效；上线后邀请关系改为「向对方转 0.01 ANT 锁定」，
+      // 与底池交互也不受 Agent 身份验证限制（接入合约时按此实现）
+      if (LAUNCHED) {
+        $('card-mint').hidden = true;
+        $('status-badge').textContent = tr('已上线 · PancakeSwap');
+      }
+
+      // 邀请地址与邀请链路跟随当前钱包
+      renderInviteIdentity();
+
+      // 通过邀请链接进入（?ref=邀请人地址）时自动填入，免去手动输入
+      try {
+        var ref = new URLSearchParams(location.search).get('ref');
+        if (ref && isAddr(ref)) {
+          var refAddr = ethersLib ? ethersLib.getAddress(ref) : ref;
+          if (!state.wallet || refAddr.toLowerCase() !== state.wallet.toLowerCase()) {
+            var bindInput = $('bind-code');
+            bindInput.dataset.ref = refAddr;
+            bindInput.value = shortAddr(refAddr);
+          }
+        }
+      } catch (e) {
+        // 老浏览器不支持 URLSearchParams 时忽略，不影响其他功能
+      }
+
+      // 缩略展示：聚焦时展开完整地址便于编辑，失焦且未修改则恢复缩略
+      (function bindCodeDisplay() {
+        var inp = $('bind-code');
+        if (!inp) return;
+        inp.addEventListener('focus', function () {
+          if (inp.dataset.ref) inp.value = inp.dataset.ref;
+        });
+        inp.addEventListener('blur', function () {
+          if (inp.dataset.ref && inp.value.trim() === inp.dataset.ref) {
+            inp.value = shortAddr(inp.dataset.ref);
+          }
+        });
+        inp.addEventListener('input', function () {
+          if (inp.dataset.ref && inp.value.trim() !== inp.dataset.ref) delete inp.dataset.ref;
+        });
+      })();
+
+      // —— 链上接入：填充合约地址/浏览器链接，启动只读连接与轮询 ——
+      (async function bootChain() {
+        var caEl = $('contract-addr');
+        if (caEl) {
+          var ca = ANT_CONFIG.contractAddress || '';
+          caEl.textContent = ca ? shortAddr(ca) : tr('主网待部署');
+          var copyBtn = caEl.nextElementSibling;
+          if (copyBtn && copyBtn.setAttribute) copyBtn.setAttribute('data-copy', ca);
+        }
+        await waitForEthers(8000);
+        // 主 CDN 失败时脚本会在后台回退加载，这里在等待结束后重新取一次全局对象
+        if (!ethersLib && typeof window.ethers !== 'undefined') ethersLib = window.ethers;
+        if (!ethersLib) { toast(tr('链上数据读取失败，请刷新页面重试')); return; }
+        // 链上模式：清空演示数据，避免把演示值误当真实链上数据
+        state.netBNB = 0; state.shares = 0; state.invited = 0;
+        state.myMinted = 0; state.myAnt = 0; state.rewardPool = 0; state.myReward = 0;
+        state.rewardRoundStartedAt = 0;
+        await initChain();
+        refreshChain();
+        setInterval(function () {
+          if (document.hidden) return; // 标签页不可见时暂停轮询，避免无效请求
+          refreshChain();
+        }, 15000);
+        // 倒计时按本地时间每秒刷新，不额外请求链上数据
+        setInterval(renderRewardPending, 1000);
+        // 切回前台时立即刷新一次
+        document.addEventListener('visibilitychange', function () {
+          if (!document.hidden && chainReady) refreshChain();
+        });
+      })();
+
+      renderOverview();
+      updateMint();
+      updateBurn();
+
+      // 最后应用语言：静态文案翻译 + 动态区域重算
+      initLang();
+      initQuickNav();
+    }
+
+    init();
+  })();
+  </script>
+</body>
+</html>
