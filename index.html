@@ -1972,7 +1972,7 @@
         <!-- 窄屏：链徽章在左，语言切换在右；电脑端语言按钮由脚本移入顶部导航末尾 -->
         <div class="ov-top">
           <a class="badge badge-link" id="status-badge"
-             href="https://bscscan.com/address/0x4783D847207E578841Eae0E896fd490e577a5BBe"
+             href="https://bscscan.com/address/0x984934817068aB8Bf242885Eeb5b3564F92467C4"
              target="_blank" rel="noopener" title="在 BscScan 查看">BNB Chain</a>
           <div id="lang-original-slot">
           <div class="lang-picker" id="lang-picker">
@@ -2203,7 +2203,7 @@
           <div class="rule"><span class="rule-num">1</span><span>买卖交易税 <strong>3%</strong>，仅限资金池。</span></div>
           <div class="rule"><span class="rule-num">2</span><span>奖励执行：资金池每笔交易实时分配。</span></div>
           <div class="rule"><span class="rule-num">3</span><span>最低持币：<strong>100 万 ANT</strong>，无须质押，未领取奖励持续累计，随时可领。</span></div>
-          <div class="rule"><span class="rule-num">4</span><span>邀请方式：上线交易之前，通过邀请铸造锁定关系；上线后向被邀请人发送 <strong>0.01 ANT</strong> 建立邀请关系。</span></div>
+          <div class="rule"><span class="rule-num">4</span><span>邀请方式：通过推荐关系合约（AntNode）绑定邀请人，绑定后不可更改；上线前后均可绑定。</span></div>
           <div class="rule"><span class="rule-num">5</span><span>邀请奖励：被邀请人与资金池发生交易则邀请人即可获得奖励。</span></div>
         </div>
       </section>
@@ -2363,9 +2363,9 @@
           <div class="footer-row">
             <span>合约地址</span>
             <span class="code-chip footer-chip">
-              <code id="contract-addr">0x4783…5BBe</code>
+              <code id="contract-addr">0x9849…67C4</code>
               <button class="btn btn-ghost btn-xs"
-                      data-copy="0x4783D847207E578841Eae0E896fd490e577a5BBe"
+                      data-copy="0x984934817068aB8Bf242885Eeb5b3564F92467C4"
                       aria-label="复制"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg></button>
             </span>
           </div>
@@ -2532,16 +2532,18 @@
           'https://bsc-dataseed.binance.org',
           'https://bsc-mainnet-rpc.autonode.io/',
         ],
-        contractAddress: '0x4783D847207E578841Eae0E896fd490e577a5BBe', // 主网 AntProtocol
-        passAddress: '0x4BE6af5bD00F0877064442042eE6474673415908', // 主网 AntID
+        contractAddress: '0x984934817068aB8Bf242885Eeb5b3564F92467C4', // 主网 AntProtocol
+        passAddress: '0x13E76057F3080c8eCE7782c457ebA749E25Fb6ED', // 主网 AntID
+        nodeAddress: '0xcB9a7faf7794E4e2e7197BF1d78C289B68606FD0', // 主网 AntNode（推荐关系）
         agentIdAddress: '0x60b9262456de011f7d15a54cdd8c48baaa8b022f', // 官方 SPACE ID Agent ID（ERC-721，不可转让）
         explorerUrl: 'https://bscscan.com'
       };
       var TESTNET = {
         env: 'testnet', chainId: 97, chainName: 'BSC Testnet', chainHex: '0x61',
         rpcUrls: ['https://bsc-testnet-rpc.publicnode.com'],
-        contractAddress: '0xBb38337e39E90F8a7774d1f8d5663483206085CD',
-        passAddress: '0xd6C69652C514419069b5C4F867BDf74cAef35f66',
+        contractAddress: '0xCe6705331159647d0afB3773be9ad73A0a5f1aC5',
+        passAddress: '0x4BE6af5bD00F0877064442042eE6474673415908',
+        nodeAddress: '0xF4071001cD8F9B49f2d75cA1b00498a0938B9B8b',
         agentIdAddress: '0x4585141F2390E3B873DfB5a77796f5Ce4792Eaef', // MockAgentId（仅测试网）
         explorerUrl: 'https://testnet.bscscan.com'
       };
@@ -2549,6 +2551,7 @@
     })();
     var HAS_TOKEN = !!ANT_CONFIG.contractAddress;       // AntProtocol 是否已配置地址
     var HAS_PASS = !!ANT_CONFIG.passAddress;            // AntID 是否已配置地址
+    var HAS_NODE = !!ANT_CONFIG.nodeAddress;            // AntNode 是否已配置地址
 
     // AntProtocol 最小 ABI（与合约 AntProtocol.sol 对齐）
     var ANT_ABI = [
@@ -2563,15 +2566,18 @@
       'function getMintCap(address) view returns (uint256)',
       'function getRemainingMintCap(address) view returns (uint256)',
       'function inviteCount(address) view returns (uint256)',
-      'function referrerOf(address) view returns (address)',
       'function earned(address) view returns (uint256)',
       'function previewMint(uint256) view returns (uint256)',
-      'function hasAgentId(address) view returns (bool)',
       'function mint(uint256) payable',
-      'function mint(uint256,address) payable',
-      'function bindReferrer(address)',
       'function exit(uint256)',
       'function claimHolderReward()'
+    ];
+    // AntNode 推荐关系 ABI（绑定与读取）
+    var NODE_ABI = [
+      'function referrerOf(address) view returns (address)',
+      'function isBound(address) view returns (bool)',
+      'function getUpline(address) view returns (address[8])',
+      'function bindReferrer(address)'
     ];
     var AGENT_ID_ABI = ['function balanceOf(address) view returns (uint256)'];
     var PASS_ABI = [
@@ -2584,7 +2590,7 @@
     ];
 
     var ethersLib = (typeof window.ethers !== 'undefined') ? window.ethers : null;
-    var rpcProvider = null, antRead = null, agentRead = null, passRead = null, antIface = null;
+    var rpcProvider = null, antRead = null, agentRead = null, passRead = null, nodeRead = null, antIface = null;
     var chainReady = false;
     // RPC 自动切换状态
     var _chainFailCount = 0;     // 连续全 null/失败的次数
@@ -2637,6 +2643,7 @@
         if (HAS_TOKEN) antRead = new ethersLib.Contract(ANT_CONFIG.contractAddress, ANT_ABI, rpcProvider);
         if (ANT_CONFIG.agentIdAddress) agentRead = new ethersLib.Contract(ANT_CONFIG.agentIdAddress, AGENT_ID_ABI, rpcProvider);
         if (HAS_PASS) passRead = new ethersLib.Contract(ANT_CONFIG.passAddress, PASS_ABI, rpcProvider);
+        if (HAS_NODE) nodeRead = new ethersLib.Contract(ANT_CONFIG.nodeAddress, NODE_ABI, rpcProvider);
         chainReady = true;
         return true;
       } catch (e) { chainReady = false; toast(tr('RPC 异常，稍后重试')); return false; }
@@ -2652,6 +2659,7 @@
       if (HAS_TOKEN) antRead = new ethersLib.Contract(ANT_CONFIG.contractAddress, ANT_ABI, rpcProvider);
       if (ANT_CONFIG.agentIdAddress) agentRead = new ethersLib.Contract(ANT_CONFIG.agentIdAddress, AGENT_ID_ABI, rpcProvider);
       if (HAS_PASS) passRead = new ethersLib.Contract(ANT_CONFIG.passAddress, PASS_ABI, rpcProvider);
+      if (HAS_NODE) nodeRead = new ethersLib.Contract(ANT_CONFIG.nodeAddress, NODE_ABI, rpcProvider);
       chainReady = true;
       toast(tr('RPC 已切换'));
       return true;
@@ -2662,6 +2670,21 @@
       if (!agentRead || !isAddr(addr)) return Promise.resolve(false);
       // 不吞异常：读取失败由调用方提示，避免误判为“未持有 Agent ID”
       return agentRead.balanceOf(addr).then(function (b) { return num(b) > 0; });
+    }
+
+    // 读取某地址的推荐人：AntNode 只允许本人读取，这里用 eth_call 指定 from=本人，无需签名
+    function readReferrer(addr) {
+      if (!HAS_NODE || !rpcProvider) return Promise.resolve(null);
+      try {
+        var iface = new ethersLib.Interface(NODE_ABI);
+        return rpcProvider.call({
+          to: ANT_CONFIG.nodeAddress,
+          data: iface.encodeFunctionData('referrerOf', [addr]),
+          from: addr
+        }).then(function (raw) {
+          return String(iface.decodeFunctionResult('referrerOf', raw)[0]);
+        }).catch(function () { return null; });
+      } catch (e) { return Promise.resolve(null); }
     }
 
     // 从链上读取全局状态 + 当前用户数据，写入 state 并重绘（单点失败不影响整体）
@@ -2679,7 +2702,7 @@
         tasks.myMinted = antRead.mintedShares(addr);
         tasks.cap = antRead.getMintCap(addr);
         tasks.inviteCount = antRead.inviteCount(addr);
-        tasks.referrer = antRead.referrerOf(addr);
+        tasks.referrer = readReferrer(addr);
         tasks.myReward = antRead.earned(addr);
       }
       var keys = Object.keys(tasks);
@@ -4003,15 +4026,11 @@
           // 未铸造时显示「待铸造生效」；铸造后不再显示徽标
           $('bind-badge').hidden = state.myMinted > 0;
         } else {
-          // 上线后 bindReferrer 关闭：直接移除输入框与按钮，仅保留转账绑定提示
-          var locked = !!state.launched;
+          // 推荐关系绑定由 AntNode 负责，上线后仍可绑定
           var bindForm = $('bind-form');
-          if (bindForm) bindForm.hidden = locked;
+          if (bindForm) bindForm.hidden = false;
           var bindHint = $('bind-hint');
-          if (bindHint) {
-            bindHint.textContent = locked ? tr('已上线，请向邀请人地址转账 0.01 ANT 完成绑定') : '';
-            bindHint.hidden = !locked;
-          }
+          if (bindHint) { bindHint.textContent = ''; bindHint.hidden = true; }
         }
       }
       renderInviteIdentity();
@@ -5055,14 +5074,10 @@
       try {
         // 预检：邀请人必须已持有 AntID（合约同样强制，这里提前提示避免白付 gas）
         try {
-          var reader = new ethersLib.Contract(
-            ANT_CONFIG.contractAddress,
-            ANT_ABI,
-            new ethersLib.BrowserProvider(currentProvider)
-          );
-          var inviterVerified = await reader.hasAgentId(target);
+          if (!HAS_PASS || !passRead) throw new Error('pass not ready');
+          var inviterVerified = num(await passRead.balanceOf(target)) > 0;
           if (!inviterVerified) {
-            setFieldError('bind-error', input, tr('该地址未通过身份验证（未持有 Agent ID 凭证）'));
+            setFieldError('bind-error', input, tr('该地址未通过身份验证（未持有 AntID）'));
             return;
           }
         } catch (precheckErr) {
@@ -5077,7 +5092,8 @@
         if (!confirmed) return;
 
         var signer = await new ethersLib.BrowserProvider(currentProvider).getSigner();
-        var c = new ethersLib.Contract(ANT_CONFIG.contractAddress, ANT_ABI, signer);
+        if (!HAS_NODE) throw new Error('AntNode 未配置');
+        var c = new ethersLib.Contract(ANT_CONFIG.nodeAddress, NODE_ABI, signer);
         var tx = await c.bindReferrer(target);
         liteToast(tr(TX_SENT_MSG));
         await tx.wait();
@@ -5095,8 +5111,7 @@
        ============================================================ */
     function init() {
       // 上线后直接隐藏「铸造 / 销毁 + 邀请」整张卡片
-      // 说明：邀请绑定只在铸造期有效；上线后邀请关系改为「向对方转 0.01 ANT 锁定」，
-      // 与底池交互也不受 Agent 身份验证限制（接入合约时按此实现）
+      // 说明：推荐关系由独立合约 AntNode 管理，上线前后均可绑定，绑定后不可更改。
       if (LAUNCHED) {
         $('card-mint').hidden = true;
         $('status-badge').textContent = tr('已上线 · PancakeSwap');
