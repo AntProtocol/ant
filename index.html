@@ -2519,7 +2519,7 @@
        - 默认主网（生产）；?env=testnet 走 BSC 测试网联调。
        - 身份验证 = 链上只读查询 Agent ID 合约 balanceOf(address)（公开数据，无需登录/授权）。
        - 网页只连接普通钱包 W；Agent 地址 A 仅用于链上验证与币安 App 转账。
-       - 持有 AntAgentPass 的 W 可直接铸造；销毁与领取奖励不要求持有该 NFT。
+       - 持有 AntID 的 W 可直接铸造；销毁与领取奖励不要求持有该 NFT。
        - 网页不持有任何私钥或登录会话。
        ============================================================ */
     var ANT_CONFIG = (function () {
@@ -2532,8 +2532,8 @@
           'https://bsc-dataseed.binance.org',
           'https://bsc-mainnet-rpc.autonode.io/',
         ],
-        contractAddress: '0x4783D847207E578841Eae0E896fd490e577a5BBe', // 主网 AntToken
-        passAddress: '0x4BE6af5bD00F0877064442042eE6474673415908', // 主网 AntAgentPass
+        contractAddress: '0x4783D847207E578841Eae0E896fd490e577a5BBe', // 主网 AntProtocol
+        passAddress: '0x4BE6af5bD00F0877064442042eE6474673415908', // 主网 AntID
         agentIdAddress: '0x60b9262456de011f7d15a54cdd8c48baaa8b022f', // 官方 SPACE ID Agent ID（ERC-721，不可转让）
         explorerUrl: 'https://bscscan.com'
       };
@@ -2547,10 +2547,10 @@
       };
       return env === 'testnet' ? TESTNET : MAINNET;
     })();
-    var HAS_TOKEN = !!ANT_CONFIG.contractAddress;       // AntToken 是否已配置地址
-    var HAS_PASS = !!ANT_CONFIG.passAddress;            // AntAgentPass 是否已配置地址
+    var HAS_TOKEN = !!ANT_CONFIG.contractAddress;       // AntProtocol 是否已配置地址
+    var HAS_PASS = !!ANT_CONFIG.passAddress;            // AntID 是否已配置地址
 
-    // AntToken 最小 ABI（与合约 AntToken.sol 对齐）
+    // AntProtocol 最小 ABI（与合约 AntProtocol.sol 对齐）
     var ANT_ABI = [
       'function currentShares() view returns (uint256)',
       'function netBNB() view returns (uint256)',
@@ -2731,12 +2731,12 @@
     var LAUNCHED = false;             // ← 上线后改成 true，铸造卡片会自动隐藏
     var PRICE_PER_SHARE = 0.02;       // 每份 0.02 BNB
     var LAUNCH_TARGET = 100;          // 净募集 100 BNB 触发上线
-    var MAX_SHARES = LAUNCH_TARGET / PRICE_PER_SHARE; // 可铸造份额上限 5000（曲线锚点延伸到 5100 仅用于插值）
+    var MAX_SHARES = LAUNCH_TARGET / PRICE_PER_SHARE; // 可铸造份额上限 5000（曲线锚点延伸到 5050 仅用于插值）
     var FEE_RATE = 0.05;              // 销毁手续费 5%
 
     // 铸造曲线锚点：[累计份额, 累计释放 ANT]，中间用线性插值估算
     // 指数曲线 A=340 万、k=ln(10)/5000，第 5000 份为首份的 1/10
-    // 每 50 份一个锚点（共 103 个），与合约 AntCurve 完全一致
+    // 每 50 份一个锚点（共 102 个），与合约 AntCurve 完全一致
     var CURVE = [
       [0, 0],
       [50, 168057738],
@@ -2839,8 +2839,7 @@
       [4900, 6609910536],
       [4950, 6627508342],
       [5000, 6644705573],
-      [5050, 6661511346],
-      [5100, 6677934574]
+      [5050, 6661511346]
     ];
 
     // 当前演示状态
@@ -2854,7 +2853,7 @@
       myReward: 0,         // 我的待领取（ANT）
       wallet: null,        // 当前连接的钱包地址
       inviter: null,       // 已绑定的邀请人邀请码（绑定后不可改）
-      agentAuthorized: false, // 当前普通地址是否持有 AntAgentPass（保留字段名以兼容邀请逻辑）
+      agentAuthorized: false, // 当前普通地址是否持有 AntID（保留字段名以兼容邀请逻辑）
       agentAddr: '',       // 当前申报或绑定的 Agent 地址 A
       passBound: false,    // Agent 转账是否已验证并锁定绑定
       passDeclaration: null, // 当前申报：{ agent, amount, expiresAt }
@@ -3245,7 +3244,7 @@
       }
     };
 
-    // AntAgentPass 向导新增文案；合并到现有词典，不改动旧词条。
+    // AntID 向导新增文案；合并到现有词典，不改动旧词条。
     var PASS_I18N = {
       'zh-TW': {
         'Agent ID 验证': 'Agent ID 驗證',
@@ -4316,7 +4315,7 @@
       if (focusTarget) focusTarget.focus();
     }
 
-    /* ---------- AntAgentPass 绑定、验证与领取向导 ---------- */
+    /* ---------- AntID 绑定、验证与领取向导 ---------- */
     var passBusy = false;
     // ① 步骤的初始结构：进入转账步骤会删除，回到①时按此恢复
     var AGENT_STEP_ONE_HTML = $('agent-step-one') ? $('agent-step-one').outerHTML : '';
@@ -4894,7 +4893,7 @@
       }
     });
 
-    // 铸造：主网/测试网统一由持有 AntAgentPass 的普通地址 W 直接签名。
+    // 铸造：主网/测试网统一由持有 AntID 的普通地址 W 直接签名。
     $('btn-mint').addEventListener('click', function () {
       var btn = this;
       if (btn.dataset.busy === '1') return;
@@ -5028,7 +5027,7 @@
     $('btn-bind').addEventListener('click', async function () {
       var btn = this;
       if (btn.dataset.busy === '1') return;
-      // 绑定邀请人：链上 bindReferrer，合约要求调用者已持有 AntAgentPass
+      // 绑定邀请人：链上 bindReferrer，合约要求调用者已持有 AntID
       if (!state.agentAuthorized) {
         // 未认证时直接进入身份向导（未连钱包会先拉起钱包连接），不额外提示
         openAgentAuth();
@@ -5054,7 +5053,7 @@
 
       setBtnBusy(btn, true);
       try {
-        // 预检：邀请人必须已持有 AntAgentPass（合约同样强制，这里提前提示避免白付 gas）
+        // 预检：邀请人必须已持有 AntID（合约同样强制，这里提前提示避免白付 gas）
         try {
           var reader = new ethersLib.Contract(
             ANT_CONFIG.contractAddress,
