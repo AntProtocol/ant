@@ -1,0 +1,6 @@
+{
+  "name": "AntID",
+  "description": "Ant Protocol 身份凭证：完成 Agent ID 验证后领取，每个地址一枚，不可转让。后续所有代币共用的身份与推荐网络入口。",
+  "image": "https://antprotocol.github.io/ant/ANT-1.png",
+  "attributes": []
+}
