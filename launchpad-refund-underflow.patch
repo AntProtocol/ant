@@ -1,0 +1,422 @@
+diff --git a/contracts/test/LaunchpadRefundUnderflow.t.sol b/contracts/test/LaunchpadRefundUnderflow.t.sol
+new file mode 100644
+index 0000000..03f797c
+--- /dev/null
++++ b/contracts/test/LaunchpadRefundUnderflow.t.sol
+@@ -0,0 +1,416 @@
++// SPDX-License-Identifier: MIT
++pragma solidity ^0.8.28;
++
++// =============================================================================
++//  缺陷复现用例（DEFECT REPRODUCTION）—— 不是期望行为，不是业务验收标准
++// -----------------------------------------------------------------------------
++//  被测代码：contracts/src/launchpad/Launchpad.sol，_launch() 第 523-524 行
++//      uint256 poolFunds      = (s.raised * cfg.poolRatioBps) / BPS;
++//      uint256 marketingFunds = s.raised - s.rewardPaid - poolFunds;
++//
++//  缺陷机理：
++//      buy() 里 20% 奖励是实时真实付出的（60% 回购 ANT 分 8 代 / 25% 持币分红 /
++//      15% 运营），退款只把 s.raised 扣掉「已付金额 × 80%」，s.rewardPaid 永不回滚。
++//      于是只要发生过退款：s.raised − s.rewardPaid 恒等于合约真实余额，
++//      但 poolFunds 仍按「未扣退款」的 raised 计算，poolFunds 有可能大于余额，
++//      marketingFunds 的无符号减法直接 Panic(0x11)，整笔 _launch 回滚。
++//
++//  临界条件（R = 退款对应已付金额，A = 毛买入额，r = poolRatioBps/10000）：
++//      发射失败  ⟺  R/A > (0.8 − r) / (0.8 × (1 − r))
++//      r = 80% → 任何一笔退款都失败
++//      r = 70% → 退款占比超 41.7% 失败
++//      r = 50% → 超 75% 失败
++//      r = 20% → 超 93.75% 失败
++//
++//  修复后的预期（届时本文件所有断言需翻转）：
++//      · 退款后再买满应当正常发射，而不是 Panic(0x11)；
++//      · 发射后合约余额仍应为 0，且 marketingFunds 不为负（按退款后口径或实际
++//        余额计算 poolFunds，或把已付奖励从营销资金里另行扣除）；
++//      · 活动不应出现「最后一笔永远买不进去」的卡死状态。
++//
++//  本文件只做只读复现，不修改任何既有测试与合约源码。
++// =============================================================================
++
++import {Test} from "forge-std/Test.sol";
++import {stdError} from "forge-std/StdError.sol";
++import {Launchpad} from "../src/launchpad/Launchpad.sol";
++import {LpLocker} from "../src/lp/LpLocker.sol";
++import {TokenFactory} from "../src/factory/TokenFactory.sol";
++import {StandardTokenFactory} from "../src/factory/StandardTokenFactory.sol";
++import {TaxDividendTokenFactory} from "../src/factory/TaxDividendTokenFactory.sol";
++import {TaxReferralTokenFactory} from "../src/factory/TaxReferralTokenFactory.sol";
++import {StandardToken} from "../src/tokens/StandardToken.sol";
++import {ReferralDistributor} from "../src/referral/ReferralDistributor.sol";
++import {MockAntID, MockAntNode, MockFactory, MockRouter, MockAnt} from "./mocks/Mocks.sol";
++
++contract LaunchpadRefundUnderflowTest is Test {
++    LpLocker locker;
++    MockAntID antId;
++    MockAntNode antNode;
++    MockFactory factory;
++    MockRouter router;
++    MockAnt ant;
++    TokenFactory tokenFactory;
++
++    address platform = address(0xF1A7);
++    address treasury = address(0x7BEA);
++    address creator = address(0xC8EA);
++    address marketMaker = address(0xAA11);
++    address marketingWallet = address(0x1234);
++    address pair = address(0xBA22);
++
++    uint256 constant PRICE = 0.02 ether; // 每份 0.02 BNB
++    uint256 constant TOTAL_SHARES = 100; // 卖满 100 份即触发发射
++    uint256 constant FEE = 0.02 ether; // 创建费
++    uint256 constant MAX_CYCLE_SHARES = 95; // 单笔最多买 95 份：买满 100 份会立刻发射
++
++    function setUp() public {
++        vm.warp(1_700_000_000);
++        antId = new MockAntID();
++        antNode = new MockAntNode();
++        factory = new MockFactory();
++        router = new MockRouter(address(factory));
++        ant = new MockAnt();
++        locker = new LpLocker(platform, platform);
++
++        address distributor = address(new ReferralDistributor(address(antNode)));
++        tokenFactory = new TokenFactory(address(this));
++        tokenFactory.registerTemplate(1, address(new StandardTokenFactory(address(router))));
++        tokenFactory.registerTemplate(
++            2, address(new TaxDividendTokenFactory(address(router), marketMaker, distributor, address(0)))
++        );
++        tokenFactory.registerTemplate(
++            3, address(new TaxReferralTokenFactory(address(router), marketMaker, distributor, address(0)))
++        );
++
++        // 建池时 MockFactory/MockRouter 返回固定 pair，断言只看记账不看真实流动性
++        factory.setPair(pair);
++        router.setPair(pair);
++
++        vm.deal(creator, 10 ether);
++        antId.setHolder(creator, 1);
++    }
++
++    // ============================================================
++    //  基础设施
++    // ============================================================
++
++    /// @dev 每个组合用一套全新的 Launchpad，避免上一个用例残留资金干扰「本活动余额」
++    function _newPad() internal returns (Launchpad p) {
++        p = new Launchpad(
++            platform,
++            treasury,
++            address(tokenFactory),
++            address(antId),
++            address(antNode),
++            address(router),
++            address(factory),
++            address(locker),
++            address(ant),
++            marketMaker,
++            address(0)
++        );
++        vm.prank(platform);
++        locker.setWhitelisted(address(p), true);
++    }
++
++    function _createSale(Launchpad p, uint16 ratioBps) internal returns (uint256 id, address token) {
++        Launchpad.SaleConfig memory cfg;
++        cfg.name = "Repro";
++        cfg.symbol = "RPR";
++        cfg.description = "refund-then-launch underflow reproduction";
++        cfg.decimals = 18;
++        cfg.paymentToken = address(0);
++        cfg.pricePerShare = PRICE;
++        cfg.totalShares = TOTAL_SHARES;
++        cfg.firstShareTokens = 1_000e18;
++        cfg.slopeWad = 16e13;
++        cfg.poolRatioBps = ratioBps;
++        cfg.marketingTokens = 1_000e18;
++        cfg.startTime = block.timestamp + 1 days;
++        cfg.endTime = block.timestamp + 8 days;
++        cfg.baseQuota = uint16(TOTAL_SHARES); // 单地址额度 100 份，配合退款循环
++        cfg.referralIncrement = 0;
++        cfg.maxCap = 0;
++        cfg.allowRefund = true; // 铸造期间随时可退
++        cfg.templateId = 1; // 标准 BEP-20
++        cfg.templateData = "";
++        cfg.marketingWallet = marketingWallet;
++        cfg.tokenOwner = creator;
++
++        vm.prank(creator);
++        (id, token) = p.createSale{value: FEE}(cfg);
++        vm.warp(block.timestamp + 2 days); // 进入铸造期
++    }
++
++    function _fund(address who) internal {
++        antId.setHolder(who, 1);
++        vm.deal(who, 100 ether);
++    }
++
++    /// @dev 买 N 份后把拿到的代币全部退掉（退款按已付金额 80% 返还）
++    function _buyAndRefundAll(Launchpad p, uint256 id, address buyer, uint256 shares) internal {
++        _fund(buyer);
++        vm.prank(buyer);
++        p.buy{value: shares * PRICE}(id, shares, 1);
++
++        (address tokenAddress,,,,,) = p.saleInfo(id);
++        (,, uint256 held) = p.userInfo(id, buyer);
++        vm.startPrank(buyer);
++        StandardToken(payable(tokenAddress)).approve(address(p), held);
++        p.refund(id, held);
++        vm.stopPrank();
++    }
++
++    /// @dev 想把「退款已付额 / 毛买入额」做到 f，需要退掉的份数 s：
++    ///      A = PRICE × (s + 100)，R = PRICE × s → f = s / (s + 100) → s = 100f/(1−f)
++    function _refundSharesFor(uint256 totalShares, uint256 fracBps) internal pure returns (uint256) {
++        if (fracBps == 0) return 0;
++        return (totalShares * fracBps) / (10_000 - fracBps);
++    }
++
++    /// @dev 从 revert 数据里取 Panic 的 code（非 Panic 返回 type(uint256).max）
++    function _panicCode(bytes memory reason) internal pure returns (uint256) {
++        if (reason.length < 36) return type(uint256).max;
++        bytes4 selector;
++        uint256 code;
++        assembly {
++            selector := mload(add(reason, 32))
++            code := mload(add(reason, 36))
++        }
++        if (selector != 0x4e487b71) return type(uint256).max;
++        return code;
++    }
++
++    // ============================================================
++    //  用例 1：建池 80% + 小额退款 → 发射时 Panic(0x11)，活动卡死
++    // ============================================================
++
++    /// @notice 复现条件：poolRatioBps=8000；早期买家买 10 份后全额退款；
++    ///         之后有人买到 99 份（未触发发射），再由另一买家买最后 1 份。
++    /// @dev    最后一笔会同时触发「tE18 达标 → _launch」，在 marketingFunds 处下溢：
++    ///         raised=2.04、rewardPaid=0.44、poolFunds=1.632 > 余额 1.6。
++    ///         修复后：这一笔应当成交并正常发射，`launched == true`、合约余额为 0，
++    ///         本用例的 expectRevert 与 NotReached 断言都要删除/翻转。
++    function test_RefundThenFill_Ratio8000_PanicsAndSaleStuck() public {
++        Launchpad p = _newPad();
++        (uint256 id,) = _createSale(p, 8_000);
++
++        // 早期买家进出一轮，只留下「已经付掉的 20% 奖励」这个窟窿
++        _buyAndRefundAll(p, id, address(0xB1B1), 10);
++
++        // 另一个买家买到 99 份：tE18 还没达标，不会发射
++        address b2 = address(0xB2B2);
++        _fund(b2);
++        vm.prank(b2);
++        p.buy{value: 99 * PRICE}(id, 99, 1);
++
++        (,, uint256 raisedBefore, uint256 rewardPaidBefore, bool launchedBefore,) = p.saleInfo(id);
++        assertFalse(launchedBefore, unicode"99 份不应触发发射");
++
++        // 最后一笔：tE18 达标触发 _launch → marketingFunds 无符号下溢
++        address b3 = address(0xB3B3);
++        _fund(b3);
++        vm.prank(b3);
++        vm.expectRevert(stdError.arithmeticError); // Panic(0x11)
++        p.buy{value: 1 * PRICE}(id, 1, 1);
++
++        // 卡死证据一：活动仍未发射，且账面已经「钱不够建池」
++        (, , uint256 raised, uint256 rewardPaid, bool launched, ) = p.saleInfo(id);
++        assertFalse(launched, unicode"发射回滚后活动应当仍未发射");
++        assertEq(raised, raisedBefore, unicode"回滚后 raised 不变");
++        assertEq(rewardPaid, rewardPaidBefore, unicode"回滚后 rewardPaid 不变");
++
++        uint256 poolFunds = (raised * 8_000) / 10_000;
++        assertGt(poolFunds + rewardPaid, raised, unicode"账面缺口：poolFunds + rewardPaid 已超过 raised");
++        assertGt(address(p).balance, 0, unicode"活动资金滞留在铸造台");
++
++        // 卡死证据二：没人能补上最后一份，也无法强制发射
++        vm.prank(b2);
++        vm.expectRevert(Launchpad.NotReached.selector); // tE18 停在 99 份
++        p.launch(id);
++
++        vm.prank(b3);
++        vm.expectRevert(stdError.arithmeticError); // 再买 1 份依然是同一个下溢
++        p.buy{value: 1 * PRICE}(id, 1, 1);
++
++        // 用户仍只能拿回 80%，退完之后账面只剩「已经付出去的奖励」，
++        // 现金为 0，但 raised 仍被当作可以切 80% 去建池 —— 下溢的根就在这里
++        (,, uint256 heldB2) = p.userInfo(id, b2);
++        (address tokenAddress,,,,,) = p.saleInfo(id);
++        vm.startPrank(b2);
++        StandardToken(payable(tokenAddress)).approve(address(p), heldB2);
++        p.refund(id, heldB2);
++        vm.stopPrank();
++
++        (, , uint256 raisedAfter, uint256 rewardPaidAfter, bool stillNotLaunched, ) = p.saleInfo(id);
++        assertFalse(stillNotLaunched, unicode"退款后活动仍然无法发射");
++        assertEq(raisedAfter, rewardPaidAfter, unicode"退款后账面只剩已付奖励，现金为 0");
++        assertEq(address(p).balance, 0, unicode"现金已被退款全部取走");
++        assertGt((raisedAfter * 8_000) / 10_000 + rewardPaidAfter, raisedAfter, unicode"账面仍按 raised 切 80% 建池，缺口依旧存在");
++    }
++
++    // ============================================================
++    //  用例 2：建池 70% + 退款占比 47.4% → 同样 Panic(0x11)
++    // ============================================================
++
++    /// @notice 复现条件：poolRatioBps=7000；买家买 90 份后全额退款（R/A = 1.8/3.8
++    ///         ≈ 47.4%，已超过该档临界值 41.7%）；另一买家买满 100 份。
++    /// @dev     账：raised=2.36、rewardPaid=0.76、余额 1.6、poolFunds=1.652 > 1.6。
++    ///         修复后：应正常发射、余额归零，此处的 expectRevert 需删除。
++    function test_RefundAboveThreshold_Ratio7000_Panics() public {
++        Launchpad p = _newPad();
++        (uint256 id,) = _createSale(p, 7_000);
++
++        _buyAndRefundAll(p, id, address(0xC1C1), 90);
++
++        (,, uint256 raised, uint256 rewardPaid,,) = p.saleInfo(id);
++        // 退款占比 ≈ 47.4%，临界值 (0.8−0.7)/(0.8×0.3) ≈ 41.7%
++        assertEq(raised, 0.36 ether, unicode"raised 只剩 20% 留存");
++        assertEq(rewardPaid, 0.36 ether, unicode"已付奖励不回滚");
++        assertEq(address(p).balance, 0, unicode"本轮退款已把现金全部取走");
++
++        address b2 = address(0xC2C2);
++        _fund(b2);
++        vm.prank(b2);
++        vm.expectRevert(stdError.arithmeticError); // Panic(0x11)
++        p.buy{value: TOTAL_SHARES * PRICE}(id, TOTAL_SHARES, 1);
++
++        (, , , , bool launched, ) = p.saleInfo(id);
++        assertFalse(launched, unicode"发射未完成");
++    }
++
++    // ============================================================
++    //  用例 3：建池 50% + 同样的退款 → 正常发射（对照组）
++    // ============================================================
++
++    /// @notice 与用例 2 完全相同的买卖动作，只把建池比例改成 5000，就应当发射成功。
++    ///         这条用来证明失败是「建池比例 × 退款占比」的函数，而不是用例写法问题。
++    /// @dev     账：raised=2.36、rewardPaid=0.76、poolFunds=1.18、营销=0.42、余额归零。
++    ///         修复后本用例断言不变（仍应成功），可作为回归基准。
++    function test_RefundThenFill_Ratio5000_LaunchesCleanly() public {
++        Launchpad p = _newPad();
++        (uint256 id,) = _createSale(p, 5_000);
++
++        _buyAndRefundAll(p, id, address(0xC1C1), 90);
++
++        address b2 = address(0xC2C2);
++        _fund(b2);
++        vm.prank(b2);
++        p.buy{value: TOTAL_SHARES * PRICE}(id, TOTAL_SHARES, 1);
++
++        (, , uint256 raised, uint256 rewardPaid, bool launched, ) = p.saleInfo(id);
++        assertTrue(launched, unicode"50% 建池比例下应正常发射");
++        assertEq(raised, 2.36 ether, "raised");
++        assertEq(rewardPaid, 0.76 ether, "rewardPaid");
++        assertEq(address(p).balance, 0, unicode"发射后合约不应留钱");
++        assertEq(marketingWallet.balance, raised - rewardPaid - (raised * 5_000) / 10_000, unicode"营销资金");
++
++        (uint256 locked,) = locker.locks(pair);
++        assertGt(locked, 0, unicode"LP 已锁");
++    }
++
++    // ============================================================
++    //  用例 4：建池比例 × 退款比例 的边界矩阵
++    // ============================================================
++
++    /// @notice 把临界式铺开：建池 2000/5000/7000/8000 × 退款 0/10%/50%/80%/95%。
++    /// @dev    expected[i][j] = true 表示「当前版本在这个组合下发射会 Panic(0x11)」。
++    ///         下表是缺陷现状快照，不是业务期望：
++    ///                 退款 0    10%    50%    80%    95%
++    ///         2000    ok     ok     ok     ok     FAIL
++    ///         5000    ok     ok     ok     FAIL   FAIL
++    ///         7000    ok     ok     FAIL   FAIL   FAIL
++    ///         8000    ok     FAIL   FAIL   FAIL   FAIL
++    ///         合约修好后这张表应当变成「全 ok」，届时逐格断言需改为 assertFalse。
++    function test_RefundRatioGrid_OutcomeMatrix() public {
++        uint16[4] memory ratios = [uint16(2_000), uint16(5_000), uint16(7_000), uint16(8_000)];
++        uint256[5] memory fracs = [uint256(0), uint256(1_000), uint256(5_000), uint256(8_000), uint256(9_500)];
++
++        bool[5][4] memory expected;
++        // row 0：poolRatio = 2000，临界退款占比 93.75%
++        expected[0][0] = false;
++        expected[0][1] = false;
++        expected[0][2] = false;
++        expected[0][3] = false;
++        expected[0][4] = true;
++        // row 1：poolRatio = 5000，临界退款占比 75%
++        expected[1][0] = false;
++        expected[1][1] = false;
++        expected[1][2] = false;
++        expected[1][3] = true;
++        expected[1][4] = true;
++        // row 2：poolRatio = 7000，临界退款占比 41.7%
++        expected[2][0] = false;
++        expected[2][1] = false;
++        expected[2][2] = true;
++        expected[2][3] = true;
++        expected[2][4] = true;
++        // row 3：poolRatio = 8000，任何退款都会失败
++        expected[3][0] = false;
++        expected[3][1] = true;
++        expected[3][2] = true;
++        expected[3][3] = true;
++        expected[3][4] = true;
++
++        for (uint256 i; i < ratios.length; i++) {
++            for (uint256 j; j < fracs.length; j++) {
++                _assertCombo(ratios[i], fracs[j], expected[i][j]);
++            }
++        }
++    }
++
++    function _assertCombo(uint16 ratioBps, uint256 fracBps, bool expectUnderflow) internal {
++        Launchpad p = _newPad();
++        (uint256 id,) = _createSale(p, ratioBps);
++
++        // 退款阶段：按目标占比拆成若干笔（每笔 ≤95 份，每笔用新地址绕开累计配额）
++        uint256 remaining = _refundSharesFor(TOTAL_SHARES, fracBps);
++        uint256 idx;
++        uint256 refunded;
++        while (remaining > 0) {
++            uint256 chunk = remaining > MAX_CYCLE_SHARES ? MAX_CYCLE_SHARES : remaining;
++            _buyAndRefundAll(p, id, address(uint160(0xB0000 + idx)), chunk);
++            remaining -= chunk;
++            refunded += chunk;
++            idx++;
++        }
++
++        // 买满剩余额度，这一笔会触发发射
++        address filler = address(0xF111);
++        _fund(filler);
++        bool reverted;
++        vm.prank(filler);
++        try p.buy{value: TOTAL_SHARES * PRICE}(id, TOTAL_SHARES, 1) {
++            reverted = false;
++        } catch (bytes memory reason) {
++            assertEq(_panicCode(reason), 0x11, unicode"失败原因必须是算术下溢 Panic(0x11)");
++            reverted = true;
++        }
++
++        (,, uint256 raised, uint256 rewardPaid, bool launched,) = p.saleInfo(id);
++        uint256 grossBuy = (refunded + TOTAL_SHARES) * PRICE;
++
++        emit log_named_uint("poolRatioBps", ratioBps);
++        emit log_named_uint("refundedShares", refunded);
++        emit log_named_uint("refundFracBps", grossBuy == 0 ? 0 : (refunded * PRICE * 10_000) / grossBuy);
++        emit log_named_uint("raised", raised);
++        emit log_named_uint("rewardPaid", rewardPaid);
++        emit log_named_uint("balance", address(p).balance);
++        emit log_named_uint("poolFunds", (raised * ratioBps) / 10_000);
++
++        assertEq(reverted, expectUnderflow, unicode"该组合的发射结果与边界表不一致");
++
++        if (expectUnderflow) {
++            // 现状：发射回滚、活动未发射；退款已把现金全部取走，但 raised 仍按 80% 切建池
++            assertFalse(launched, unicode"下溢组合不应发射成功");
++            assertEq(address(p).balance, 0, unicode"退款已把现金取走");
++            assertGt((raised * ratioBps) / 10_000 + rewardPaid, raised, unicode"账面缺口应存在");
++        } else {
++            // 现状：正常发射，资金清零
++            assertTrue(launched, unicode"对照组应发射成功");
++            assertEq(address(p).balance, 0, unicode"对照组合约不应留钱");
++            assertLe((raised * ratioBps) / 10_000 + rewardPaid, raised, unicode"账面不应有缺口");
++        }
++    }
++}
