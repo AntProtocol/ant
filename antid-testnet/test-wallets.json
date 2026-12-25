@@ -1,0 +1,15 @@
+{
+  "warning": "仅限 BSC 测试网 97 使用的临时测试钱包，禁止用于主网或存放真实资产。验收完成后可丢弃。",
+  "wallets": [
+    {
+      "label": "测试钱包 A",
+      "address": "0x5323840c0b143B9aBbFbf3E3828255958D1AC2Ae",
+      "privateKey": "0x8c9fedb6fb2ffb9796575cf15b9f1186025949d141438096505844c286159424"
+    },
+    {
+      "label": "测试钱包 B",
+      "address": "0x9a8b00a7E58A19C23987E8adDeFad0464DCC203d",
+      "privateKey": "0xdafb12a0a513ca3cb7b643e2b33528be32aab864d9cbf55c006fd40ba4277609"
+    }
+  ]
+}

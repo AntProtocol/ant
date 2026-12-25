@@ -1,0 +1,27 @@
+{
+  "network": "BSC 测试网",
+  "chainId": 97,
+  "antIdContract": "0x1c8EaF621FFe3b426AaF3A5eD288E71941DF56aC",
+  "issuanceFunction": "mintTo(address)",
+  "promoMinter": "0x1fc41ED794BF6f5E84B95b51A1741EDcb653cCD6",
+  "promoSealed": false,
+  "officialAgentId": "0x4585141F2390E3B873DfB5a77796f5Ce4792Eaef",
+  "recipients": [
+    {
+      "label": "测试钱包 A",
+      "address": "0x5323840c0b143B9aBbFbf3E3828255958D1AC2Ae",
+      "purpose": "AntID + 0.05 tBNB 转账成功分支验收"
+    },
+    {
+      "label": "测试钱包 B",
+      "address": "0x9a8b00a7E58A19C23987E8adDeFad0464DCC203d",
+      "purpose": "AntID + 0.05 tBNB 转账成功分支验收"
+    },
+    {
+      "label": "用户地址",
+      "address": "0xe4a06c8F4DF3b896cC3be6e2d3ECb4733323070F",
+      "purpose": "AntID（不转 BNB）"
+    }
+  ],
+  "results": []
+}
